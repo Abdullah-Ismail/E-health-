@@ -1,0 +1,33 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --health-green: #2da876;
+    --health-dark:  #0d4f36;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { @apply font-sans; }
+}
+
+@layer components {
+  .btn-primary {
+    @apply inline-flex items-center gap-2 rounded-xl bg-health-600 px-5 py-2.5
+           text-sm font-medium text-white shadow-sm transition
+           hover:bg-health-800 focus:outline-none focus:ring-2 focus:ring-health-400;
+  }
+  .btn-secondary {
+    @apply inline-flex items-center gap-2 rounded-xl border border-slate-200
+           bg-white px-5 py-2.5 text-sm font-medium text-slate-700 shadow-sm
+           transition hover:bg-slate-50;
+  }
+  .card {
+    @apply rounded-2xl border border-slate-200 bg-white p-6 shadow-sm;
+  }
+  .badge-normal  { @apply rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-800; }
+  .badge-high    { @apply rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-medium text-red-800; }
+  .badge-low     { @apply rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-800; }
+  .badge-critical{ @apply rounded-full bg-red-600 px-2.5 py-0.5 text-xs font-medium text-white; }
+}

@@ -1,0 +1,171 @@
+# eHealth Platform
+
+A full-stack e-health patient portal inspired by Turkey's e-Nabız, built with Next.js 14, TypeScript, PostgreSQL, FHIR R4, and Claude AI. **Every feature is wired end-to-end** — real database, real APIs, real-time messaging, PDFs, charts, and maps.
+
+---
+
+## Features
+
+- **Auth & onboarding** — 3-step registration (personal → contact → health profile), login with rate limiting (5 attempts / 15 min / IP) and "remember me" (30-day JWT), role-aware middleware with `?redirect=` return, FHIR Patient auto-creation, welcome SMS
+- **Health records** — diagnoses (status filters, expandable notes), lab results (color-coded, trend charts for recurring tests, AI explainer), medications (refill requests → doctor notification), allergies (banner + add form), vitals (trend arrows, per-metric charts, auto-BMI)
+- **Appointments** — 5-step booking wizard (specialty → doctor → live 30-min slots → details → confirm), cancellation with 2-hour rule, 24-hour SMS/in-app reminders, post-visit doctor reviews with rating recalc
+- **Doctor search** — filter by specialty / name / visit type, live next-available-slot, full profiles with schedule and patient reviews
+- **Prescriptions** — auto-expiry, QR codes, PDF download (pdfmake), send-to-pharmacy with simulated webhook, AI drug-interaction checker
+- **Vaccinations** — immunization history, due-soon banner, official PDF certificate
+- **AI Health Assistant** — Claude (`claude-opus-4-8`) with the patient's real health context in the system prompt, token-streamed responses, persistent chat history, structured symptom-checker (JSON schema outputs), lab explainer, interaction checker — all rate-limited (20/hr/user) and gracefully degraded without an API key
+- **Messaging** — doctor–patient chat with Server-Sent Events real-time delivery, image/PDF attachments (5MB), unread badges (30s poll)
+- **Billing** — insurance claims (submit + validation), Stripe copay payments (PaymentIntents + Elements), saved cards with primary selection, PDF invoices, webhook + client-side confirmation
+- **Notifications** — full CRUD, per-type preferences honored by the `createNotification` trigger, bell badge (60s poll)
+- **Nearby care** — Leaflet + OpenStreetMap, 22 seeded Amman locations, Haversine radius queries, geolocation, colored markers by type, directions links
+- **Video consults** — Twilio Video rooms per appointment (30-min join window, ownership checks), local preview, PiP, mic/cam toggles, screen share
+- **Security** — zod validation on every body, per-patient data ownership checks, doctor access only via appointment relationship, audit logging on every sensitive route
+
+---
+
+## Tech stack
+
+| Layer     | Technology                            |
+|-----------|---------------------------------------|
+| Frontend  | Next.js 14 (App Router), TypeScript   |
+| Styling   | Tailwind CSS                          |
+| Charts    | Recharts                              |
+| Maps      | Leaflet + react-leaflet (OSM tiles)   |
+| Backend   | Next.js API Routes                    |
+| Database  | PostgreSQL (`pg`)                     |
+| Auth      | JWT (httpOnly cookie) + bcrypt        |
+| AI        | Anthropic Claude (`claude-opus-4-8`)  |
+| FHIR      | HAPI FHIR R4 (optional)               |
+| SMS/Video | Twilio (optional, graceful fallback)  |
+| Payments  | Stripe (optional, graceful fallback)  |
+| PDFs      | pdfmake (server-side)                 |
+
+---
+
+## Getting started
+
+### 1. Prerequisites
+
+- Node.js 18+
+- PostgreSQL 14+
+
+### 2. Install
+
+```bash
+cd ehealth-app
+npm install
+```
+
+### 3. Configure environment
+
+```bash
+cp .env.example .env
+```
+
+Required to run:
+- `DATABASE_URL` — PostgreSQL connection string
+- `JWT_SECRET` — long random string (`openssl rand -base64 32`)
+
+Optional (features degrade gracefully without them):
+- `ANTHROPIC_API_KEY` — enables the AI assistant (console.anthropic.com)
+- `TWILIO_*` — enables SMS + video calls (API key SID/secret from twilio.com/console/video/api-keys)
+- `STRIPE_*` — enables card payments
+- `FHIR_BASE_URL` — enables FHIR Patient creation on registration
+
+### 4. Set up the database
+
+```bash
+createdb ehealth        # or: psql -U postgres -c "CREATE DATABASE ehealth;"
+npm run db:migrate      # applies src/lib/db/schema.sql
+npm run db:seed         # full demo dataset (idempotent — truncates first)
+```
+
+Demo accounts after seeding (password `password123` for all):
+- **Patient:** `sara@example.com` — full records, appointments, prescriptions, claims, messages
+- **Doctors:** `dr.hassan@example.com`, `dr.khalil@example.com`, `dr.mansour@example.com`
+
+### 5. Start
+
+```bash
+npm run dev     # http://localhost:3000
+```
+
+`npm run build && npm start` for production mode.
+
+### (Optional) HAPI FHIR server
+
+```bash
+docker run -p 8080:8080 hapiproject/hapi:latest
+```
+
+---
+
+## Project structure
+
+```
+src/
+├── app/
+│   ├── login/ · register/            # Auth pages (register = 3-step wizard)
+│   ├── dashboard/
+│   │   ├── page.tsx                  # Overview (live stats, next appointment)
+│   │   ├── records/ · vaccinations/  # Health records + charts, immunizations
+│   │   ├── appointments/ · doctors/  # Booking wizard, doctor search
+│   │   ├── prescriptions/ · billing/ # e-Rx w/ QR + PDFs, claims + Stripe
+│   │   ├── chat/ · assistant/        # SSE messaging, streaming AI chat
+│   │   ├── notifications/ · map/     # Notification center, Leaflet map
+│   │   ├── video/                    # Twilio Video room
+│   │   └── settings/                 # Profile, password, avatar
+│   └── api/
+│       ├── auth/ · user/             # login/register/logout, profile/password/avatar
+│       ├── health-records/           # diagnoses, labs, medications(+refill), allergies, vitals, vaccinations(+certificate)
+│       ├── appointments/ · doctors/  # booking, cancel, slots, search, reviews
+│       ├── prescriptions/            # list, detail, pdf, send-to-pharmacy
+│       ├── assistant/                # streaming chat, history, symptom-check, explain-lab, interactions
+│       ├── messages/ · upload/       # conversations, thread, SSE stream, unread, file upload
+│       ├── billing/                  # claims, pay, webhook, cards, invoice
+│       ├── notifications/ · map/     # CRUD + preferences, Haversine places
+│       └── video/token/              # Twilio Video access tokens
+├── components/                       # Sidebar (badges), CareMap (Leaflet)
+├── lib/
+│   ├── auth/ · db/ · fhir/           # Sessions, pool + schema.sql, FHIR client
+│   ├── validation.ts                 # zod schemas for every API body
+│   ├── audit.ts · rate-limit.ts      # logAudit(), in-memory limiter
+│   ├── notifications.ts · sse.ts     # createNotification() + SSE hub
+│   ├── sms.ts · stripe.ts · pdf.ts   # Twilio, Stripe, pdfmake helpers
+│   ├── appointments.ts               # slot calculation
+│   └── patient-context.ts            # AI system-prompt builder
+├── types/index.ts
+└── middleware.ts                     # JWT verify (jose), redirects, role gates
+```
+
+---
+
+## Production notes
+
+- **Rate limiting & SSE** use in-memory stores — swap for Redis/Upstash when running more than one instance.
+- **Stripe webhook** (`/api/billing/webhook`) needs `STRIPE_WEBHOOK_SECRET`; locally the client-side `/api/billing/pay/confirm` fallback marks claims paid after verifying the PaymentIntent with Stripe.
+- **File uploads** land in `public/uploads` and `public/avatars` — use object storage (S3 etc.) in production.
+- Remaining hardening: CSP headers, encryption at rest, pen-testing.
+
+## License
+
+MIT — build freely, contribute back.
+
+## Simulated town: shared records across facilities
+
+`npm run db:seed-town` (after `db:migrate` and `db:seed`) builds the fictional town of
+**Al-Rafidain, Babil**: 3 hospitals, 2 primary health care centers, 2 private clinics and a
+public lab, 16 town doctors, 100 residents in households, and about three years of visits.
+Every visit, diagnosis, medication, lab, vital and vaccination records the facility it came
+from, so a patient's history follows them from clinic to hospital and back.
+
+- Re-runnable: it deletes only what a previous run created (`@town.ehealth.iq` accounts).
+- Demo doctors are placed in the town: Dr. Mansour (Hay Al-Jamiaa PHC), Dr. Hassan
+  (Al-Nour Polyclinic), Dr. Khalil (Al-Rafidain General Hospital). Sara gets an ER visit.
+- Town doctor logins: `dr.<first>.<last>@town.ehealth.iq` / `password123`
+  (e.g. `dr.ali.jubouri@town.ehealth.iq`, ER at the general hospital). The script prints all of them.
+- Doctor portal: patient charts show a cross-facility visit timeline and a facility tag on
+  every record; **Town health network** (`/doctor/town`) shows the map, facility activity
+  and patient journeys between facilities.
+- Access rule (`src/lib/doctor.ts`): a doctor can open a chart if they share an appointment
+  with the patient **or** the patient has a visit at the doctor's facility. Once open, the
+  chart shows the whole record from every facility.

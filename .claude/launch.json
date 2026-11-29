@@ -1,0 +1,12 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "ehealth-dev",
+      "runtimeExecutable": "F:\\tools\\node\\npm.cmd",
+      "runtimeArgs": ["run", "dev"],
+      "cwd": "F:\\ehealth\\ehealth-app",
+      "port": 3000
+    }
+  ]
+}

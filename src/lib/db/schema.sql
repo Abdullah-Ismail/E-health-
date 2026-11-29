@@ -1,0 +1,448 @@
+-- E-Health App Database Schema
+-- Run: psql $DATABASE_URL -f src/lib/db/schema.sql  (or: npm run db:migrate)
+
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+CREATE EXTENSION IF NOT EXISTS "pgcrypto";
+
+-- ─── Users ────────────────────────────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS users (
+  id                      UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  national_id             VARCHAR(30) UNIQUE NOT NULL,
+  email                   VARCHAR(255) UNIQUE NOT NULL,
+  phone                   VARCHAR(20) UNIQUE NOT NULL,
+  password_hash           TEXT NOT NULL,
+  first_name              VARCHAR(100) NOT NULL,
+  last_name               VARCHAR(100) NOT NULL,
+  date_of_birth           DATE NOT NULL,
+  gender                  VARCHAR(10) NOT NULL CHECK (gender IN ('male','female','other')),
+  blood_type              VARCHAR(5),
+  role                    VARCHAR(20) NOT NULL DEFAULT 'patient' CHECK (role IN ('patient','doctor','nurse','admin')),
+  is_verified             BOOLEAN DEFAULT FALSE,
+  fhir_patient_id         TEXT,
+  stripe_customer_id      TEXT,
+  avatar_url              TEXT,
+  emergency_contact_name  VARCHAR(200),
+  emergency_contact_phone VARCHAR(30),
+  created_at              TIMESTAMPTZ DEFAULT NOW(),
+  updated_at              TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- ─── Doctors ──────────────────────────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS doctors (
+  id               UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  user_id          UUID REFERENCES users(id) ON DELETE CASCADE,
+  specialization   VARCHAR(100) NOT NULL,
+  license_number   VARCHAR(50) UNIQUE NOT NULL,
+  hospital         VARCHAR(200),
+  bio              TEXT,
+  rating           NUMERIC(3,2) DEFAULT 5.0,
+  telemedicine     BOOLEAN DEFAULT TRUE,
+  in_person        BOOLEAN DEFAULT TRUE,
+  fee              NUMERIC(8,2) DEFAULT 25.00,
+  languages        TEXT[] DEFAULT ARRAY['English','Arabic'],
+  education        TEXT,
+  experience_years SMALLINT DEFAULT 5,
+  is_active        BOOLEAN DEFAULT TRUE
+);
+
+-- ─── Doctor availability ──────────────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS doctor_availability (
+  id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  doctor_id   UUID REFERENCES doctors(id) ON DELETE CASCADE,
+  day_of_week SMALLINT NOT NULL CHECK (day_of_week BETWEEN 0 AND 6),
+  start_time  TIME NOT NULL,
+  end_time    TIME NOT NULL,
+  slot_mins   SMALLINT DEFAULT 30
+);
+
+-- ─── Appointments ─────────────────────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS appointments (
+  id              UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  patient_id      UUID REFERENCES users(id) ON DELETE CASCADE,
+  doctor_id       UUID REFERENCES doctors(id),
+  type            VARCHAR(20) NOT NULL CHECK (type IN ('in-person','telemedicine')),
+  status          VARCHAR(20) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','confirmed','cancelled','completed')),
+  scheduled_at    TIMESTAMPTZ NOT NULL,
+  duration_mins   SMALLINT DEFAULT 30,
+  reason          TEXT NOT NULL,
+  notes           TEXT,
+  video_call_url  TEXT,
+  reminder_sent   BOOLEAN DEFAULT FALSE,
+  created_at      TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- ─── Health Records ───────────────────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS diagnoses (
+  id              UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  patient_id      UUID REFERENCES users(id) ON DELETE CASCADE,
+  doctor_id       UUID REFERENCES users(id),
+  icd_code        VARCHAR(20) NOT NULL,
+  description     TEXT NOT NULL,
+  severity        VARCHAR(20) CHECK (severity IN ('mild','moderate','severe')),
+  status          VARCHAR(20) DEFAULT 'active' CHECK (status IN ('active','resolved','chronic')),
+  diagnosed_at    TIMESTAMPTZ DEFAULT NOW(),
+  notes           TEXT
+);
+
+CREATE TABLE IF NOT EXISTS medications (
+  id              UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  patient_id      UUID REFERENCES users(id) ON DELETE CASCADE,
+  prescribed_by   UUID REFERENCES users(id),
+  name            VARCHAR(200) NOT NULL,
+  dosage          VARCHAR(100) NOT NULL,
+  frequency       VARCHAR(100) NOT NULL,
+  start_date      DATE NOT NULL,
+  end_date        DATE,
+  status          VARCHAR(20) DEFAULT 'active' CHECK (status IN ('active','completed','stopped')),
+  notes           TEXT
+);
+
+CREATE TABLE IF NOT EXISTS refill_requests (
+  id            UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  medication_id UUID REFERENCES medications(id) ON DELETE CASCADE,
+  patient_id    UUID REFERENCES users(id) ON DELETE CASCADE,
+  doctor_id     UUID REFERENCES users(id),
+  status        VARCHAR(20) DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected')),
+  requested_at  TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS lab_results (
+  id              UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  patient_id      UUID REFERENCES users(id) ON DELETE CASCADE,
+  test_name       VARCHAR(200) NOT NULL,
+  value           VARCHAR(100) NOT NULL,
+  unit            VARCHAR(50),
+  reference_range VARCHAR(100),
+  status          VARCHAR(20) CHECK (status IN ('normal','low','high','critical')),
+  tested_at       TIMESTAMPTZ NOT NULL,
+  lab_name        VARCHAR(200),
+  report_url      TEXT
+);
+
+CREATE TABLE IF NOT EXISTS vaccinations (
+  id              UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  patient_id      UUID REFERENCES users(id) ON DELETE CASCADE,
+  vaccine_name    VARCHAR(200) NOT NULL,
+  dose            VARCHAR(50),
+  administered_at TIMESTAMPTZ NOT NULL,
+  next_due_date   DATE,
+  batch_number    VARCHAR(100),
+  administered_by VARCHAR(200),
+  location        VARCHAR(200)
+);
+
+CREATE TABLE IF NOT EXISTS allergies (
+  id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  patient_id  UUID REFERENCES users(id) ON DELETE CASCADE,
+  allergen    VARCHAR(200) NOT NULL,
+  reaction    TEXT,
+  severity    VARCHAR(30) CHECK (severity IN ('mild','moderate','severe','life-threatening')),
+  recorded_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS vital_signs (
+  id                        UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  patient_id                UUID REFERENCES users(id) ON DELETE CASCADE,
+  recorded_at               TIMESTAMPTZ DEFAULT NOW(),
+  blood_pressure_systolic   SMALLINT,
+  blood_pressure_diastolic  SMALLINT,
+  heart_rate                SMALLINT,
+  temperature               NUMERIC(4,1),
+  oxygen_saturation         NUMERIC(4,1),
+  weight                    NUMERIC(5,1),
+  height                    NUMERIC(5,1),
+  bmi                       NUMERIC(4,1),
+  blood_glucose             NUMERIC(5,1)
+);
+
+-- ─── Prescriptions ────────────────────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS prescriptions (
+  id              UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  patient_id      UUID REFERENCES users(id),
+  doctor_id       UUID REFERENCES users(id),
+  appointment_id  UUID REFERENCES appointments(id),
+  issued_at       TIMESTAMPTZ DEFAULT NOW(),
+  valid_until     DATE NOT NULL,
+  status          VARCHAR(20) DEFAULT 'active' CHECK (status IN ('active','dispensed','expired','cancelled')),
+  pharmacy_id     UUID,
+  pharmacy_name   VARCHAR(200),
+  qr_code         TEXT
+);
+
+CREATE TABLE IF NOT EXISTS prescription_medications (
+  id                UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  prescription_id   UUID REFERENCES prescriptions(id) ON DELETE CASCADE,
+  name              VARCHAR(200) NOT NULL,
+  dosage            VARCHAR(100) NOT NULL,
+  frequency         VARCHAR(100) NOT NULL,
+  duration          VARCHAR(100),
+  quantity          SMALLINT,
+  instructions      TEXT
+);
+
+-- ─── Reviews ──────────────────────────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS reviews (
+  id              UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  appointment_id  UUID REFERENCES appointments(id) ON DELETE CASCADE UNIQUE,
+  patient_id      UUID REFERENCES users(id) ON DELETE CASCADE,
+  doctor_id       UUID REFERENCES doctors(id) ON DELETE CASCADE,
+  rating          SMALLINT NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  comment         TEXT,
+  created_at      TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- ─── Insurance ────────────────────────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS insurance_claims (
+  id                  UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  patient_id          UUID REFERENCES users(id),
+  appointment_id      UUID REFERENCES appointments(id),
+  amount              NUMERIC(10,2) NOT NULL,
+  covered_amount      NUMERIC(10,2) DEFAULT 0,
+  copay               NUMERIC(10,2) DEFAULT 0,
+  currency            VARCHAR(3) DEFAULT 'USD',
+  status              VARCHAR(20) DEFAULT 'submitted' CHECK (status IN ('submitted','processing','approved','rejected','paid')),
+  stripe_payment_id   TEXT,
+  submitted_at        TIMESTAMPTZ DEFAULT NOW(),
+  insurance_provider  VARCHAR(200),
+  policy_number       VARCHAR(100),
+  description         TEXT
+);
+
+-- ─── AI assistant chat history ────────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS chat_messages (
+  id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  patient_id  UUID REFERENCES users(id) ON DELETE CASCADE,
+  role        VARCHAR(20) NOT NULL CHECK (role IN ('user','assistant')),
+  content     TEXT NOT NULL,
+  created_at  TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- ─── Doctor–patient messaging ─────────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS messages (
+  id             UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  sender_id      UUID REFERENCES users(id) ON DELETE CASCADE,
+  receiver_id    UUID REFERENCES users(id) ON DELETE CASCADE,
+  content        TEXT NOT NULL DEFAULT '',
+  attachment_url TEXT,
+  read           BOOLEAN DEFAULT FALSE,
+  created_at     TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- ─── Notifications ────────────────────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS notifications (
+  id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  user_id     UUID REFERENCES users(id) ON DELETE CASCADE,
+  type        VARCHAR(50) NOT NULL,
+  title       VARCHAR(200) NOT NULL,
+  body        TEXT,
+  read        BOOLEAN DEFAULT FALSE,
+  metadata    JSONB DEFAULT '{}',
+  created_at  TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS notification_preferences (
+  user_id  UUID REFERENCES users(id) ON DELETE CASCADE,
+  type     VARCHAR(50) NOT NULL,
+  enabled  BOOLEAN DEFAULT TRUE,
+  PRIMARY KEY (user_id, type)
+);
+
+-- ─── Healthcare places (map) ──────────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS healthcare_places (
+  id             UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  name           VARCHAR(200) NOT NULL,
+  type           VARCHAR(20) NOT NULL CHECK (type IN ('hospital','lab','pharmacy','emergency')),
+  address        VARCHAR(300),
+  phone          VARCHAR(30),
+  latitude       NUMERIC(10,6) NOT NULL,
+  longitude      NUMERIC(10,6) NOT NULL,
+  rating         NUMERIC(3,2) DEFAULT 4.0,
+  open_24h       BOOLEAN DEFAULT FALSE,
+  hours          VARCHAR(100),
+  emergency_room BOOLEAN DEFAULT FALSE
+);
+
+-- ─── Audit log (HIPAA / KVKK compliance) ─────────────────────────────────────
+CREATE TABLE IF NOT EXISTS audit_logs (
+  id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  user_id     UUID REFERENCES users(id),
+  action      VARCHAR(100) NOT NULL,
+  resource    VARCHAR(100) NOT NULL,
+  resource_id UUID,
+  ip_address  INET,
+  user_agent  TEXT,
+  metadata    JSONB,
+  created_at  TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- ─── Indexes ──────────────────────────────────────────────────────────────────
+CREATE INDEX IF NOT EXISTS idx_appointments_patient    ON appointments(patient_id);
+CREATE INDEX IF NOT EXISTS idx_appointments_doctor     ON appointments(doctor_id);
+CREATE INDEX IF NOT EXISTS idx_appointments_scheduled  ON appointments(scheduled_at);
+CREATE INDEX IF NOT EXISTS idx_diagnoses_patient       ON diagnoses(patient_id);
+CREATE INDEX IF NOT EXISTS idx_medications_patient     ON medications(patient_id);
+CREATE INDEX IF NOT EXISTS idx_lab_results_patient     ON lab_results(patient_id);
+CREATE INDEX IF NOT EXISTS idx_vaccinations_patient    ON vaccinations(patient_id);
+CREATE INDEX IF NOT EXISTS idx_vital_signs_patient     ON vital_signs(patient_id, recorded_at);
+CREATE INDEX IF NOT EXISTS idx_audit_logs_user         ON audit_logs(user_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_chat_messages_patient   ON chat_messages(patient_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_messages_receiver       ON messages(receiver_id, read);
+CREATE INDEX IF NOT EXISTS idx_messages_pair           ON messages(sender_id, receiver_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_notifications_user      ON notifications(user_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_reviews_doctor          ON reviews(doctor_id);
+CREATE INDEX IF NOT EXISTS idx_healthcare_places_type  ON healthcare_places(type);
+CREATE INDEX IF NOT EXISTS idx_prescriptions_patient   ON prescriptions(patient_id);
+CREATE INDEX IF NOT EXISTS idx_claims_patient          ON insurance_claims(patient_id);
+
+-- ─── Facilities (shared national record across clinics & hospitals) ─────────
+-- Every clinical record carries the facility it was created at, so a record
+-- written at a primary-care clinic shows up — with its source — when the same
+-- patient is seen at a hospital, and vice versa.
+CREATE TABLE IF NOT EXISTS facilities (
+  id             UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  code           VARCHAR(30) UNIQUE NOT NULL,
+  name           VARCHAR(200) NOT NULL,
+  name_ar        VARCHAR(200),
+  type           VARCHAR(20) NOT NULL CHECK (type IN ('hospital','clinic','primary_care','lab')),
+  ownership      VARCHAR(20) DEFAULT 'public' CHECK (ownership IN ('public','private')),
+  district       VARCHAR(100),
+  city           VARCHAR(100),
+  governorate    VARCHAR(100),
+  address        VARCHAR(300),
+  phone          VARCHAR(30),
+  latitude       NUMERIC(10,6),
+  longitude      NUMERIC(10,6),
+  beds           SMALLINT,
+  emergency_room BOOLEAN DEFAULT FALSE,
+  created_at     TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Users: home district (residents) — used for the town view
+ALTER TABLE users          ADD COLUMN IF NOT EXISTS district VARCHAR(100);
+-- Doctors work at a facility
+ALTER TABLE doctors        ADD COLUMN IF NOT EXISTS facility_id UUID REFERENCES facilities(id) ON DELETE SET NULL;
+-- Appointments happen at a facility; encounter_type distinguishes clinic visits, ER and admissions
+ALTER TABLE appointments   ADD COLUMN IF NOT EXISTS facility_id UUID REFERENCES facilities(id) ON DELETE SET NULL;
+ALTER TABLE appointments   ADD COLUMN IF NOT EXISTS encounter_type VARCHAR(20) DEFAULT 'outpatient';
+-- Clinical records remember where (and in which visit) they were created
+ALTER TABLE diagnoses      ADD COLUMN IF NOT EXISTS facility_id UUID REFERENCES facilities(id) ON DELETE SET NULL;
+ALTER TABLE diagnoses      ADD COLUMN IF NOT EXISTS appointment_id UUID REFERENCES appointments(id) ON DELETE SET NULL;
+ALTER TABLE medications    ADD COLUMN IF NOT EXISTS facility_id UUID REFERENCES facilities(id) ON DELETE SET NULL;
+ALTER TABLE medications    ADD COLUMN IF NOT EXISTS appointment_id UUID REFERENCES appointments(id) ON DELETE SET NULL;
+ALTER TABLE lab_results    ADD COLUMN IF NOT EXISTS facility_id UUID REFERENCES facilities(id) ON DELETE SET NULL;
+ALTER TABLE lab_results    ADD COLUMN IF NOT EXISTS appointment_id UUID REFERENCES appointments(id) ON DELETE SET NULL;
+ALTER TABLE vital_signs    ADD COLUMN IF NOT EXISTS facility_id UUID REFERENCES facilities(id) ON DELETE SET NULL;
+ALTER TABLE vital_signs    ADD COLUMN IF NOT EXISTS appointment_id UUID REFERENCES appointments(id) ON DELETE SET NULL;
+ALTER TABLE vaccinations   ADD COLUMN IF NOT EXISTS facility_id UUID REFERENCES facilities(id) ON DELETE SET NULL;
+ALTER TABLE prescriptions  ADD COLUMN IF NOT EXISTS facility_id UUID REFERENCES facilities(id) ON DELETE SET NULL;
+
+CREATE INDEX IF NOT EXISTS idx_doctors_facility        ON doctors(facility_id);
+CREATE INDEX IF NOT EXISTS idx_appointments_facility   ON appointments(facility_id, scheduled_at);
+CREATE INDEX IF NOT EXISTS idx_diagnoses_facility      ON diagnoses(facility_id);
+
+-- ─── Patient portal sections (national record) ───────────────────────────────
+-- Family physician: every resident is registered with a doctor at their
+-- primary health care center. That doctor may always open their chart.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS family_doctor_id UUID REFERENCES doctors(id) ON DELETE SET NULL;
+
+-- Radiology: X-ray, ultrasound, CT, MRI, mammography, echo — report text only
+CREATE TABLE IF NOT EXISTS imaging_studies (
+  id               UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  patient_id       UUID REFERENCES users(id) ON DELETE CASCADE,
+  doctor_id        UUID REFERENCES users(id) ON DELETE SET NULL,   -- ordering clinician
+  appointment_id   UUID REFERENCES appointments(id) ON DELETE SET NULL,
+  facility_id      UUID REFERENCES facilities(id) ON DELETE SET NULL,
+  accession_number VARCHAR(40),
+  modality         VARCHAR(20) NOT NULL CHECK (modality IN ('X-ray','Ultrasound','CT','MRI','Mammography','Echo')),
+  body_part        VARCHAR(100),
+  study_name       VARCHAR(200) NOT NULL,
+  performed_at     TIMESTAMPTZ NOT NULL,
+  findings         TEXT,
+  impression       TEXT,
+  radiologist      VARCHAR(200),
+  status           VARCHAR(20) DEFAULT 'final' CHECK (status IN ('preliminary','final'))
+);
+
+-- Pathology: histopathology and cytology reports
+CREATE TABLE IF NOT EXISTS pathology_reports (
+  id               UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  patient_id       UUID REFERENCES users(id) ON DELETE CASCADE,
+  doctor_id        UUID REFERENCES users(id) ON DELETE SET NULL,
+  appointment_id   UUID REFERENCES appointments(id) ON DELETE SET NULL,
+  facility_id      UUID REFERENCES facilities(id) ON DELETE SET NULL,
+  accession_number VARCHAR(40),
+  specimen         VARCHAR(200) NOT NULL,
+  procedure        VARCHAR(200),
+  collected_at     TIMESTAMPTZ NOT NULL,
+  reported_at      TIMESTAMPTZ,
+  gross            TEXT,
+  microscopic      TEXT,
+  diagnosis        TEXT NOT NULL,
+  pathologist      VARCHAR(200),
+  status           VARCHAR(20) DEFAULT 'final' CHECK (status IN ('pending','final'))
+);
+
+-- Epicrisis: the discharge summary written at the end of a hospital admission
+CREATE TABLE IF NOT EXISTS discharge_summaries (
+  id                     UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  patient_id             UUID REFERENCES users(id) ON DELETE CASCADE,
+  doctor_id              UUID REFERENCES users(id) ON DELETE SET NULL,
+  appointment_id         UUID UNIQUE REFERENCES appointments(id) ON DELETE CASCADE,
+  facility_id            UUID REFERENCES facilities(id) ON DELETE SET NULL,
+  department             VARCHAR(100),
+  admitted_at            TIMESTAMPTZ NOT NULL,
+  discharged_at          TIMESTAMPTZ NOT NULL,
+  admission_reason       TEXT NOT NULL,
+  final_diagnosis        TEXT NOT NULL,
+  hospital_course        TEXT,
+  procedures             TEXT,
+  discharge_medications  TEXT,
+  follow_up              TEXT,
+  condition_at_discharge VARCHAR(50)
+);
+
+-- Medical reports: sick leave, fitness certificates, disability reports
+CREATE TABLE IF NOT EXISTS medical_reports (
+  id             UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  patient_id     UUID REFERENCES users(id) ON DELETE CASCADE,
+  doctor_id      UUID REFERENCES users(id) ON DELETE SET NULL,
+  appointment_id UUID REFERENCES appointments(id) ON DELETE SET NULL,
+  facility_id    UUID REFERENCES facilities(id) ON DELETE SET NULL,
+  report_number  VARCHAR(40),
+  report_type    VARCHAR(30) NOT NULL CHECK (report_type IN ('sick_leave','fitness','driving_licence','disability')),
+  title          VARCHAR(200) NOT NULL,
+  issued_at      TIMESTAMPTZ NOT NULL,
+  start_date     DATE,
+  end_date       DATE,
+  days           SMALLINT,
+  details        TEXT
+);
+
+-- National screening programmes (breast, cervical, colorectal, diabetes, BP, newborn)
+CREATE TABLE IF NOT EXISTS screenings (
+  id             UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  patient_id     UUID REFERENCES users(id) ON DELETE CASCADE,
+  doctor_id      UUID REFERENCES users(id) ON DELETE SET NULL,
+  appointment_id UUID REFERENCES appointments(id) ON DELETE SET NULL,
+  facility_id    UUID REFERENCES facilities(id) ON DELETE SET NULL,
+  program        VARCHAR(30) NOT NULL CHECK (program IN ('breast','cervical','colorectal','diabetes','hypertension','newborn')),
+  test_name      VARCHAR(200) NOT NULL,
+  performed_at   TIMESTAMPTZ NOT NULL,
+  result         VARCHAR(20) NOT NULL CHECK (result IN ('normal','abnormal','referred')),
+  result_text    TEXT,
+  next_due_date  DATE
+);
+
+CREATE INDEX IF NOT EXISTS idx_users_family_doctor     ON users(family_doctor_id);
+CREATE INDEX IF NOT EXISTS idx_imaging_patient         ON imaging_studies(patient_id, performed_at);
+CREATE INDEX IF NOT EXISTS idx_pathology_patient       ON pathology_reports(patient_id, collected_at);
+CREATE INDEX IF NOT EXISTS idx_discharge_patient       ON discharge_summaries(patient_id, discharged_at);
+CREATE INDEX IF NOT EXISTS idx_medical_reports_patient ON medical_reports(patient_id, issued_at);
+CREATE INDEX IF NOT EXISTS idx_screenings_patient      ON screenings(patient_id, program, performed_at);
+
+-- ─── Front-desk check-in by national ID ─────────────────────────────────────
+-- Staff look a patient up by national ID and check them in; the check-in is a
+-- visit (appointment row) at the checking facility, stamped with who and when.
+ALTER TABLE appointments ADD COLUMN IF NOT EXISTS checked_in_at TIMESTAMPTZ;
+ALTER TABLE appointments ADD COLUMN IF NOT EXISTS checked_in_by UUID REFERENCES users(id) ON DELETE SET NULL;
+CREATE INDEX IF NOT EXISTS idx_appointments_checkin ON appointments(facility_id, checked_in_at) WHERE checked_in_at IS NOT NULL;
