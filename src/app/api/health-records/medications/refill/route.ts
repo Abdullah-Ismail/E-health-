@@ -5,6 +5,7 @@ import { logAudit } from "@/lib/audit";
 import { createNotification } from "@/lib/notifications";
 import { refillRequestSchema } from "@/lib/validation";
 import { ok, fail, parseBody } from "@/lib/api";
+import { routeRefillDoctor } from "@/lib/refills";
 
 export async function POST(req: NextRequest) {
   try {
@@ -27,19 +28,21 @@ export async function POST(req: NextRequest) {
     );
     if (existing.rows.length > 0) return fail("A refill request for this medication is already pending", 409);
 
+    const reviewer = await routeRefillDoctor(med.rows[0].prescribed_by, session.user.id);
+
     const inserted = await query(
       `INSERT INTO refill_requests (medication_id, patient_id, doctor_id)
        VALUES ($1, $2, $3) RETURNING *`,
-      [body.medicationId, session.user.id, med.rows[0].prescribed_by]
+      [body.medicationId, session.user.id, reviewer]
     );
 
-    if (med.rows[0].prescribed_by) {
+    if (reviewer) {
       await createNotification(
-        med.rows[0].prescribed_by,
+        reviewer,
         "refill_request",
         "Medication refill requested",
         `${session.user.firstName} ${session.user.lastName} requested a refill of ${med.rows[0].name}.`,
-        { medicationId: body.medicationId, patientId: session.user.id }
+        { medicationId: body.medicationId, patientId: session.user.id, refillRequestId: inserted.rows[0].id }
       );
     }
 

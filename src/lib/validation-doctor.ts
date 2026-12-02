@@ -69,3 +69,17 @@ export const checkInCreateSchema = z.object({
   reason: trimmed(500),
   appointmentId: z.string().uuid().optional().or(z.literal("")),
 });
+
+// ─── Refill requests (doctor decision) ──────────────────────────────────────
+
+export const refillDecisionSchema = z
+  .object({
+    decision: z.enum(["approve", "reject"]),
+    note: z.string().trim().max(1000).optional().or(z.literal("")),
+    // Approve only: how many days to extend the medication by (default 30).
+    extendDays: z.number().int().min(1).max(180).optional(),
+  })
+  .refine((d) => d.decision === "approve" || !d.extendDays, {
+    message: "extendDays only applies to approvals",
+    path: ["extendDays"],
+  });
