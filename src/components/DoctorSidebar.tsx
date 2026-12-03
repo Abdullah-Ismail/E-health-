@@ -2,13 +2,14 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Stethoscope, LayoutDashboard, Users, CalendarDays, MessageSquare, LogOut, Building2, ContactRound } from "lucide-react";
+import { Stethoscope, LayoutDashboard, Users, CalendarDays, MessageSquare, LogOut, Building2, ContactRound, Pill } from "lucide-react";
 
 const nav = [
   { href: "/doctor",          icon: LayoutDashboard, label: "Overview" },
   { href: "/doctor/check-in", icon: ContactRound,          label: "Patient check-in" },
   { href: "/doctor/schedule", icon: CalendarDays,    label: "Schedule" },
   { href: "/doctor/patients", icon: Users,            label: "My patients" },
+  { href: "/doctor/refills",  icon: Pill,             label: "Refill requests", badge: "refills" },
   { href: "/doctor/messages", icon: MessageSquare,    label: "Messages", badge: "messages" },
   { href: "/doctor/town",     icon: Building2,        label: "Town health network" },
 ];
@@ -16,13 +17,19 @@ const nav = [
 export default function DoctorSidebar({ name, specialization, facility }: { name: string; specialization: string; facility?: string | null }) {
   const pathname = usePathname();
   const [unread, setUnread] = useState(0);
+  const [pendingRefills, setPendingRefills] = useState(0);
 
   useEffect(() => {
-    const load = () => fetch("/api/messages/unread-count").then(r => r.json())
-      .then(d => { if (d.success) setUnread(d.data.count); }).catch(() => {});
+    const load = () => {
+      fetch("/api/messages/unread-count").then(r => r.json())
+        .then(d => { if (d.success) setUnread(d.data.count); }).catch(() => {});
+      fetch("/api/doctor/refills?status=pending").then(r => r.json())
+        .then(d => { if (d.success) setPendingRefills(d.data.length); }).catch(() => {});
+    };
     load();
     const t = setInterval(load, 30_000);
-    return () => clearInterval(t);
+    window.addEventListener("refills-changed", load);
+    return () => { clearInterval(t); window.removeEventListener("refills-changed", load); };
   }, []);
 
   return (
@@ -38,7 +45,7 @@ export default function DoctorSidebar({ name, specialization, facility }: { name
       <nav className="flex-1 px-3 py-4 space-y-0.5">
         {nav.map((n) => {
           const active = pathname === n.href || (n.href !== "/doctor" && pathname.startsWith(n.href));
-          const count = n.badge === "messages" ? unread : 0;
+          const count = n.badge === "messages" ? unread : n.badge === "refills" ? pendingRefills : 0;
           return (
             <Link key={n.href} href={n.href}
               className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${

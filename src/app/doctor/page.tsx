@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { format, isToday, isFuture } from "date-fns";
-import { Calendar, Users, Video, MapPin, Clock, ChevronRight, CheckCircle2 } from "lucide-react";
+import { Calendar, Users, Video, MapPin, Clock, ChevronRight, CheckCircle2, Pill } from "lucide-react";
 
 interface Appt {
   id: string; patient_id: string; patient_first_name: string; patient_last_name: string;
@@ -12,15 +12,18 @@ interface Appt {
 export default function DoctorOverview() {
   const [appts, setAppts] = useState<Appt[]>([]);
   const [patientCount, setPatientCount] = useState(0);
+  const [refillCount, setRefillCount] = useState(0);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     Promise.all([
       fetch("/api/doctor/appointments").then(r => r.json()),
       fetch("/api/doctor/patients").then(r => r.json()),
-    ]).then(([a, p]) => {
+      fetch("/api/doctor/refills?status=pending").then(r => r.json()).catch(() => ({ success: false })),
+    ]).then(([a, p, rf]) => {
       if (a.success) setAppts(a.data);
       if (p.success) setPatientCount(p.data.length);
+      if (rf.success) setRefillCount(rf.data.length);
     }).finally(() => setLoading(false));
   }, []);
 
@@ -36,6 +39,17 @@ export default function DoctorOverview() {
         <h1 className="text-2xl font-bold text-slate-900">Good to see you</h1>
         <p className="text-slate-500 text-sm mt-1">Here's what's on your schedule</p>
       </div>
+
+      {refillCount > 0 && (
+        <Link href="/doctor/refills"
+          className="card flex items-center gap-3 border-amber-200 bg-amber-50 hover:shadow-md transition">
+          <Pill className="w-5 h-5 text-amber-600" />
+          <span className="flex-1 text-sm text-amber-900">
+            {refillCount} medication refill request{refillCount !== 1 ? "s are" : " is"} waiting for your decision
+          </span>
+          <ChevronRight className="w-4 h-4 text-amber-500" />
+        </Link>
+      )}
 
       {/* KPI cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">

@@ -9,7 +9,9 @@ import {
 // ─── row shapes (snake_case straight from the API) ────────────────────────────
 interface DiagnosisRow { id: string; icd_code: string; description: string; severity: string | null; status: string; diagnosed_at: string; notes: string | null; doctor_first_name: string | null; doctor_last_name: string | null; facility_name?: string | null; }
 interface LabRow { id: string; test_name: string; value: string; unit: string | null; reference_range: string | null; status: string | null; tested_at: string; lab_name: string | null; report_url: string | null; }
-interface MedicationRow { id: string; name: string; dosage: string; frequency: string; start_date: string; status: string; doctor_first_name: string | null; doctor_last_name: string | null; pending_refills: number; facility_name?: string | null; }
+interface MedicationRow { id: string; name: string; dosage: string; frequency: string; start_date: string; status: string; doctor_first_name: string | null; doctor_last_name: string | null; pending_refills: number; facility_name?: string | null;
+  last_refill_status?: "pending" | "approved" | "rejected" | null; last_refill_decided_at?: string | null; last_refill_note?: string | null;
+  last_refill_doctor_first_name?: string | null; last_refill_doctor_last_name?: string | null; }
 interface AllergyRow { id: string; allergen: string; reaction: string | null; severity: string; }
 interface VitalsRow { id: string; recorded_at: string; blood_pressure_systolic: number | null; blood_pressure_diastolic: number | null; heart_rate: number | null; temperature: string | null; oxygen_saturation: string | null; weight: string | null; height: string | null; bmi: string | null; blood_glucose: string | null; }
 
@@ -499,12 +501,20 @@ export default function RecordsPage() {
                     {m.doctor_first_name ? ` · prescribed by Dr. ${m.doctor_first_name} ${m.doctor_last_name}` : ""}
                     {m.facility_name ? ` · ${m.facility_name}` : ""}
                   </div>
+                  {m.last_refill_status && m.last_refill_status !== "pending" && m.last_refill_decided_at && (
+                    <div className={`text-xs mt-1 ${m.last_refill_status === "approved" ? "text-emerald-700" : "text-red-600"}`}>
+                      Refill {m.last_refill_status === "approved" ? "approved" : "not approved"}
+                      {m.last_refill_doctor_first_name ? ` by Dr. ${m.last_refill_doctor_first_name} ${m.last_refill_doctor_last_name}` : ""}
+                      {` on ${format(new Date(m.last_refill_decided_at), "d MMM yyyy")}`}
+                      {m.last_refill_note ? ` · "${m.last_refill_note}"` : ""}
+                    </div>
+                  )}
                 </div>
                 <div className="flex items-center gap-3">
                   <span className={statusBadge(m.status)}>{m.status}</span>
                   {m.status === "active" && (
                     m.pending_refills > 0
-                      ? <span className="text-xs text-slate-400">Refill pending</span>
+                      ? <span className="text-xs text-amber-600 bg-amber-50 rounded-full px-2 py-0.5">Refill pending · waiting for doctor</span>
                       : <button onClick={() => requestRefill(m)} className="btn-secondary text-xs py-1.5">Request refill</button>
                   )}
                 </div>

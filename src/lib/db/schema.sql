@@ -446,3 +446,13 @@ CREATE INDEX IF NOT EXISTS idx_screenings_patient      ON screenings(patient_id,
 ALTER TABLE appointments ADD COLUMN IF NOT EXISTS checked_in_at TIMESTAMPTZ;
 ALTER TABLE appointments ADD COLUMN IF NOT EXISTS checked_in_by UUID REFERENCES users(id) ON DELETE SET NULL;
 CREATE INDEX IF NOT EXISTS idx_appointments_checkin ON appointments(facility_id, checked_in_at) WHERE checked_in_at IS NOT NULL;
+
+-- Refill requests: the doctor's decision (approve / reject) and why.
+-- doctor_id is the doctor the request is routed to (prescriber, else the
+-- patient's family physician at their PHC). decided_by is who acted on it.
+ALTER TABLE refill_requests ADD COLUMN IF NOT EXISTS decided_at    TIMESTAMPTZ;
+ALTER TABLE refill_requests ADD COLUMN IF NOT EXISTS decided_by    UUID REFERENCES users(id) ON DELETE SET NULL;
+ALTER TABLE refill_requests ADD COLUMN IF NOT EXISTS decision_note TEXT;
+ALTER TABLE refill_requests ADD COLUMN IF NOT EXISTS extended_days SMALLINT;
+CREATE INDEX IF NOT EXISTS idx_refill_requests_doctor  ON refill_requests(doctor_id, status, requested_at);
+CREATE INDEX IF NOT EXISTS idx_refill_requests_patient ON refill_requests(patient_id, requested_at);
