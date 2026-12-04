@@ -37,7 +37,7 @@ export async function middleware(req: NextRequest) {
   const token = req.cookies.get("ehealth_token")?.value;
   const payload = token ? await verifyJwt(token) : null;
 
-  const isProtected = pathname.startsWith("/dashboard") || pathname.startsWith("/admin") || pathname.startsWith("/api/");
+  const isProtected = pathname.startsWith("/dashboard") || pathname.startsWith("/hospital") || pathname.startsWith("/admin") || pathname.startsWith("/api/");
 
   if (!payload && isProtected) {
     // API calls get a JSON 401; pages get redirected to login with a return path.

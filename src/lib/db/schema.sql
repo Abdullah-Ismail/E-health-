@@ -456,3 +456,24 @@ ALTER TABLE refill_requests ADD COLUMN IF NOT EXISTS decision_note TEXT;
 ALTER TABLE refill_requests ADD COLUMN IF NOT EXISTS extended_days SMALLINT;
 CREATE INDEX IF NOT EXISTS idx_refill_requests_doctor  ON refill_requests(doctor_id, status, requested_at);
 CREATE INDEX IF NOT EXISTS idx_refill_requests_patient ON refill_requests(patient_id, requested_at);
+
+-- ─── Hospital (facility) staff accounts ─────────────────────────────────────
+-- A facility_admin account belongs to one facility (hospital, PHC, clinic or
+-- lab). It runs the facility's side of the national record: front-desk
+-- check-in, visit lists, recording test results (labs, imaging) that every
+-- other facility and the patient then see, and managing the facility's doctors.
+ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check;
+ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('patient','doctor','nurse','admin','facility_admin'));
+
+CREATE TABLE IF NOT EXISTS facility_staff (
+  user_id     UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  facility_id UUID NOT NULL REFERENCES facilities(id) ON DELETE CASCADE,
+  job_title   VARCHAR(100),
+  created_at  TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_facility_staff_facility ON facility_staff(facility_id);
+
+-- Who entered a result into the record (a doctor or facility staff member)
+ALTER TABLE lab_results     ADD COLUMN IF NOT EXISTS recorded_by UUID REFERENCES users(id) ON DELETE SET NULL;
+ALTER TABLE imaging_studies ADD COLUMN IF NOT EXISTS recorded_by UUID REFERENCES users(id) ON DELETE SET NULL;
+CREATE INDEX IF NOT EXISTS idx_lab_results_facility ON lab_results(facility_id, tested_at);

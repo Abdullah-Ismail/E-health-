@@ -26,7 +26,8 @@ function LoginForm() {
       const data = await res.json();
       if (!data.success) { setError(data.error || "Login failed"); return; }
       // Default landing page depends on role; only allow internal redirect targets
-      const home = data.data?.role === "doctor" ? "/doctor" : "/dashboard";
+      const role = data.data?.role;
+      const home = role === "doctor" ? "/doctor" : role === "facility_admin" ? "/hospital" : "/dashboard";
       router.push(redirect && redirect.startsWith("/") && !redirect.startsWith("//") ? redirect : home);
       router.refresh();
     } catch {
