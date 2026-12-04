@@ -1,6 +1,6 @@
 # CLAUDE.md: E-health (Iraqi national health passport)
 
-Read this first, then [docs/STATUS.md](docs/STATUS.md) for where the work stands today. The README has the detailed feature notes.
+Read this first, then [docs/STATUS.md](docs/STATUS.md) for where the work stands today and the **future plans / to-do list** (also tracked as GitHub issues labelled `future`; plans only, do not build them until the owner asks). The README has the detailed feature notes.
 
 ## What this project is for
 
