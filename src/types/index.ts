@@ -23,6 +23,11 @@ export interface AuthSession {
   user: User;
   token: string;
   expiresAt: string;
+  /**
+   * Set when a parent or guardian has switched to a child's record: `user` is
+   * then the child, and this says who is really signed in.
+   */
+  actingAs?: { guardianId: string; guardianName: string; relationship: string };
 }
 
 // ─── Health Records (FHIR-aligned) ────────────────────────────────────────────

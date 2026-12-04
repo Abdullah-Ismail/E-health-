@@ -1,13 +1,20 @@
 "use client";
 import { useCallback, useState } from "react";
 import Link from "next/link";
-import { Menu, Bell, Siren } from "lucide-react";
+import { Menu, Bell, Siren, Users } from "lucide-react";
 import Sidebar from "@/components/Sidebar";
 
-export default function PortalShell({ user, children }: {
+export default function PortalShell({ user, actingAs, children }: {
   user: { name: string; initials: string; nationalId: string; district: string | null };
+  actingAs?: { guardianName: string; childFirstName: string } | null;
   children: React.ReactNode;
 }) {
+  const [switching, setSwitching] = useState(false);
+  async function backToMine() {
+    setSwitching(true);
+    await fetch("/api/family/switch", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ childId: null }) }).catch(() => {});
+    window.location.href = "/dashboard/family";
+  }
   const [mobileOpen, setMobileOpen] = useState(false);
   const close = useCallback(() => setMobileOpen(false), []);
 
@@ -36,6 +43,15 @@ export default function PortalShell({ user, children }: {
             {user.initials}
           </Link>
         </header>
+        {actingAs && (
+          <div className="flex flex-wrap items-center gap-3 border-b border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900 sm:px-6">
+            <Users className="w-4 h-4 shrink-0" />
+            <span className="flex-1">You are viewing <b>{actingAs.childFirstName}&apos;s</b> record as their parent or guardian ({actingAs.guardianName}).</span>
+            <button onClick={backToMine} disabled={switching} className="rounded-lg border border-amber-300 bg-white px-3 py-1 text-xs font-medium hover:bg-amber-100">
+              {switching ? "Switching…" : "Back to my record"}
+            </button>
+          </div>
+        )}
         <main className="flex-1">{children}</main>
       </div>
     </div>

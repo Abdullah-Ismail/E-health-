@@ -578,3 +578,39 @@ CREATE TABLE IF NOT EXISTS access_reports (
   created_at   TIMESTAMPTZ DEFAULT NOW(),
   UNIQUE (audit_log_id)
 );
+
+-- ─── Family accounts: parents and guardians manage children's records ───────
+-- A parent asks to link a child (national ID + date of birth). The link stays
+-- pending until a registration desk checks the family documents (unified
+-- national card / civil status ID) and verifies it. Access ends automatically
+-- when the child turns 18.
+CREATE TABLE IF NOT EXISTS guardian_links (
+  id            UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  guardian_id   UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  child_id      UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  relationship  VARCHAR(20) NOT NULL CHECK (relationship IN ('father','mother','legal_guardian')),
+  status        VARCHAR(20) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','active','rejected','revoked')),
+  requested_at  TIMESTAMPTZ DEFAULT NOW(),
+  verified_at   TIMESTAMPTZ,
+  verified_by   UUID REFERENCES users(id) ON DELETE SET NULL,
+  verified_facility_id UUID REFERENCES facilities(id) ON DELETE SET NULL,
+  note          TEXT,
+  UNIQUE (guardian_id, child_id)
+);
+CREATE INDEX IF NOT EXISTS idx_guardian_links_child ON guardian_links(child_id);
+CREATE INDEX IF NOT EXISTS idx_guardian_links_status ON guardian_links(status, requested_at);
+
+-- ─── SMS one-time codes (sign-in by phone, and two-step sign-in) ─────────────
+ALTER TABLE users ADD COLUMN IF NOT EXISTS two_factor_enabled BOOLEAN NOT NULL DEFAULT FALSE;
+CREATE TABLE IF NOT EXISTS otp_codes (
+  id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  user_id     UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  purpose     VARCHAR(20) NOT NULL CHECK (purpose IN ('login','two_factor')),
+  code_hash   TEXT NOT NULL,
+  attempts    SMALLINT NOT NULL DEFAULT 0,
+  remember_me BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at  TIMESTAMPTZ DEFAULT NOW(),
+  expires_at  TIMESTAMPTZ NOT NULL,
+  used_at     TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS idx_otp_codes_user ON otp_codes(user_id, created_at);

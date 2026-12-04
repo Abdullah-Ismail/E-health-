@@ -7,5 +7,6 @@ export async function POST() {
     303
   );
   response.cookies.delete("ehealth_token");
+  response.cookies.delete("ehealth_profile");
   return response;
 }

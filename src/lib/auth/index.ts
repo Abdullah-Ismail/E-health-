@@ -8,6 +8,8 @@ const JWT_SECRET = process.env.JWT_SECRET!;
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || "7d";
 
 export const SESSION_COOKIE = "ehealth_token";
+/** Which family member's record a parent is viewing (child user id); see getSession. */
+export const PROFILE_COOKIE = "ehealth_profile";
 
 export async function hashPassword(password: string): Promise<string> {
   return bcrypt.hash(password, 12);
@@ -98,12 +100,31 @@ export async function getSession(): Promise<AuthSession | null> {
   );
 
   if (!result.rows[0]) return null;
+  const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+  const me = mapUserRow(result.rows[0]);
 
-  return {
-    user: mapUserRow(result.rows[0]),
-    token,
-    expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
-  };
+  // Family accounts: a parent who switched to a child's record acts as that
+  // child for the patient portal, while the link is verified and the child is under 18.
+  const profileId = cookieStore.get(PROFILE_COOKIE)?.value;
+  if (profileId && profileId !== me.id && me.role === "patient" && /^[0-9a-f-]{36}$/i.test(profileId)) {
+    const child = await query<UserRow & { relationship: string }>(
+      `SELECT c.id, c.national_id, c.email, c.phone, c.first_name, c.last_name, c.date_of_birth, c.gender, c.blood_type, c.role,
+              c.avatar_url, c.emergency_contact_name, c.emergency_contact_phone, c.fhir_patient_id, c.stripe_customer_id, c.created_at,
+              g.relationship
+       FROM guardian_links g JOIN users c ON c.id = g.child_id
+       WHERE g.guardian_id = $1 AND g.child_id = $2 AND g.status = 'active'
+         AND c.date_of_birth > (CURRENT_DATE - INTERVAL '18 years')`,
+      [me.id, profileId]
+    );
+    if (child.rows[0]) {
+      return {
+        user: mapUserRow(child.rows[0]), token, expiresAt,
+        actingAs: { guardianId: me.id, guardianName: `${me.firstName} ${me.lastName}`, relationship: child.rows[0].relationship },
+      };
+    }
+  }
+
+  return { user: me, token, expiresAt };
 }
 
 export async function requireAuth(): Promise<AuthSession> {

@@ -463,6 +463,34 @@ async function main() {
     }
     console.log("   family physicians assigned");
 
+    // ── 5c. Family accounts: parents see their children's records (under 18).
+    //        Most links were confirmed at the home PHC; one mother's request is
+    //        still waiting so the hospital "Family links" desk has something to do.
+    let famLinks = 0, pendingLeft = 1;
+    const byHousehold = new Map();
+    for (const p of residents) { if (!byHousehold.has(p.household)) byHousehold.set(p.household, []); byHousehold.get(p.household).push(p); }
+    for (const members of byHousehold.values()) {
+      const [father, second] = members;
+      const mother = second && second.gender === "female" && second.age >= 18 ? second : null;
+      const kids = members.filter((m) => m.age < 18);
+      for (const kid of kids) {
+        for (const [parent, rel] of [[father, "father"], [mother, "mother"]]) {
+          if (!parent || parent.age < 18) continue;
+          const pending = rel === "mother" && pendingLeft > 0;
+          if (pending) pendingLeft--;
+          await q(
+            `INSERT INTO guardian_links (guardian_id, child_id, relationship, status, requested_at, verified_at, verified_facility_id)
+             VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT DO NOTHING`,
+            [parent.id, kid.id, rel, pending ? "pending" : "active",
+             // fixed dates (no random draws, so the rest of the town stays the same as before)
+             new Date(Date.now() - (pending ? 2 : 120) * DAY), pending ? null : new Date(Date.now() - 110 * DAY), pending ? null : fac[parent.phc].id]
+          );
+          famLinks++;
+        }
+      }
+    }
+    console.log(`   ${famLinks} parent-child links (family accounts)`);
+
     // ── 6. Allergies (from the national record, shown everywhere) ────────────
     for (const p of residents) {
       if (chance(0.08)) await q(`INSERT INTO allergies (patient_id, allergen, reaction, severity, recorded_at) VALUES ($1,'Penicillin','Urticarial rash','moderate',$2)`, [p.id, visitTime(between(200, 1000))]);
@@ -735,7 +763,7 @@ async function main() {
     // ── 8. Sara joins the town; her existing records get their facility ──────
     const sara = (await q(`SELECT id, date_of_birth FROM users WHERE email = 'sara@example.com'`)).rows[0];
     if (sara) {
-      await q(`UPDATE users SET district = 'Hay Al-Jamiaa', national_id = $2 WHERE id = $1`, [sara.id, SARA_NATIONAL_ID]);
+      await q(`UPDATE users SET district = 'Hay Al-Jamiaa', national_id = $2, phone = '+9647801110001' WHERE id = $1`, [sara.id, SARA_NATIONAL_ID]); // Iraqi mobile, for SMS sign-in
       // Stamp her seed.js records with the facility of the doctor who wrote them
       await q(`UPDATE diagnoses x SET facility_id = d.facility_id FROM doctors d WHERE x.doctor_id = d.user_id AND x.patient_id = $1 AND x.facility_id IS NULL`, [sara.id]);
       await q(`UPDATE medications x SET facility_id = d.facility_id FROM doctors d WHERE x.prescribed_by = d.user_id AND x.patient_id = $1 AND x.facility_id IS NULL`, [sara.id]);
@@ -801,6 +829,30 @@ async function main() {
           [sara.id, d.doctorId, when, reason, MARK, fac[d.facility].id]
         );
       }
+      // Sara's son Yusuf (7): her family account shows his vaccinations and a children's hospital visit
+      const yDob = new Date(Date.now() - (7 * 365.25 + 40) * DAY);
+      const y = await q(
+        `INSERT INTO users (national_id, email, phone, password_hash, first_name, last_name, date_of_birth, gender, blood_type, role, is_verified, district, emergency_contact_name, emergency_contact_phone, family_doctor_id)
+         VALUES ($1,$2,$3,$4,'Yusuf','Ahmed',$5,'male','O+','patient',TRUE,'Hay Al-Jamiaa','Sara Ahmed','+9647801234567',$6) RETURNING id`,
+        [nationalId("male", yDob.getFullYear(), 90002), `yusuf.ahmed.child@${DOMAIN}`, "+9647809000002", hash, isoDate(yDob), mansour ? mansour.doctorId : null]
+      );
+      const yusuf = { id: y.rows[0].id, age: 7, phc: "RAF-PHC-JAM", conditions: new Set(["asthma"]), dob: yDob,
+        vitalsFor: (t) => ({ sys: 98, dia: 62, hr: t === "emergency" ? 128 : 96, temp: t === "emergency" ? "38.4" : "36.8", spo2: t === "emergency" ? 92 : 98, weight: 23.5, height: 122, bmi: "15.8", glucose: null }) };
+      for (const [months, vaccine, dose] of VAX_SCHEDULE) {
+        const at = new Date(yDob.getTime() + months * 30.4 * DAY + 3 * DAY);
+        if (at > new Date()) continue;
+        await q(`INSERT INTO vaccinations (patient_id, vaccine_name, dose, administered_at, batch_number, administered_by, location, facility_id)
+                 VALUES ($1,$2,$3,$4,$5,$6,$6,$7)`, [yusuf.id, vaccine, dose, at, `IQ-${between(10000, 99999)}`, fac["RAF-PHC-JAM"].name, fac["RAF-PHC-JAM"].id]);
+      }
+      await visit(yusuf, { code: "RAF-MCH", spec: /Pediatrics/, daysAgo: 60, type: "emergency", reason: "Wheezing and cough at night",
+        notes: "Known mild asthma. Nebulised salbutamol x3 with good response.",
+        dx: [["J45.21", "Mild intermittent asthma with acute exacerbation", "moderate", "chronic", "Responded to nebulised salbutamol."]],
+        meds: [["Salbutamol inhaler with spacer", "100 mcg", "2 puffs when needed"]] });
+      await visit(yusuf, { code: "RAF-PHC-JAM", spec: /Family|General/, daysAgo: 50, reason: "Asthma follow-up after children's hospital visit",
+        notes: "ER note from Ibn Sina reviewed on the shared record. Inhaler technique checked." });
+      await q(`INSERT INTO guardian_links (guardian_id, child_id, relationship, status, requested_at, verified_at, verified_facility_id)
+               VALUES ($1,$2,'mother','active',$3,$3,$4)`, [sara.id, yusuf.id, visitTime(300), fac["RAF-PHC-JAM"].id]);
+
       console.log("   Sara placed in Hay Al-Jamiaa with a cross-facility ER episode, an admission, screening and upcoming visits");
     }
 

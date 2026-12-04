@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Settings, Camera, KeyRound } from "lucide-react";
 import type { User } from "@/types";
+import TwoStepCard from "@/components/TwoStepCard";
 
 const BLOOD_TYPES = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
 
@@ -162,6 +163,8 @@ export default function SettingsPage() {
         </div>
         <button type="submit" disabled={pwBusy} className="btn-secondary">{pwBusy ? "Changing…" : "Change password"}</button>
       </form>
+
+      <TwoStepCard />
     </div>
   );
 }

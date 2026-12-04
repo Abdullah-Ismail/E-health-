@@ -17,7 +17,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       initials: `${u.firstName[0] ?? ""}${u.lastName[0] ?? ""}`.toUpperCase(),
       nationalId: u.nationalId,
       district: extra.rows[0]?.district ?? null,
-    }}>
+    }} actingAs={session.actingAs ? { guardianName: session.actingAs.guardianName, childFirstName: u.firstName } : null}>
       {children}
     </PortalShell>
   );
