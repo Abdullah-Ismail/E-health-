@@ -1,4 +1,8 @@
-import { Pool, QueryResult, QueryResultRow } from "pg";
+import { Pool, PoolClient, QueryResult, QueryResultRow } from "pg";
+import { AsyncLocalStorage } from "async_hooks";
+
+// Inside withTransaction(), query() runs on the transaction's connection.
+const txStore = new AsyncLocalStorage<PoolClient>();
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
@@ -13,7 +17,8 @@ export async function query<T extends QueryResultRow = QueryResultRow>(
   params?: unknown[]
 ): Promise<QueryResult<T>> {
   const start = Date.now();
-  const result = await pool.query<T>(text, params);
+  const tx = txStore.getStore();
+  const result = tx ? await tx.query<T>(text, params) : await pool.query<T>(text, params);
   const duration = Date.now() - start;
   if (process.env.NODE_ENV === "development") {
     console.log("query", { text: text.slice(0, 60), duration, rows: result.rowCount });
@@ -23,6 +28,22 @@ export async function query<T extends QueryResultRow = QueryResultRow>(
 
 export async function getClient() {
   return pool.connect();
+}
+
+/** Run fn in one database transaction: every query() inside it commits or rolls back together. */
+export async function withTransaction<T>(fn: () => Promise<T>): Promise<T> {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const out = await txStore.run(client, fn);
+    await client.query("COMMIT");
+    return out;
+  } catch (e) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw e;
+  } finally {
+    client.release();
+  }
 }
 
 export default pool;
