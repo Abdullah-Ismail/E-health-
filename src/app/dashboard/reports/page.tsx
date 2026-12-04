@@ -43,7 +43,7 @@ export default async function ReportsPage() {
                     {r.report_number && <span>No. {r.report_number}</span>}
                   </div>
                 </div>
-                <div className="shrink-0 text-sm sm:text-right">
+                <div className="shrink-0 text-sm sm:text-end">
                   {r.start_date && (
                     <div className="font-medium text-slate-800">
                       {fmtDate(r.start_date, "d MMM")}{r.end_date && r.end_date !== r.start_date ? ` – ${fmtDate(r.end_date, "d MMM yyyy")}` : `, ${fmtDate(r.start_date, "yyyy")}`}

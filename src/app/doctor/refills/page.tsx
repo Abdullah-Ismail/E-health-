@@ -125,7 +125,7 @@ export default function DoctorRefillsPage() {
                 )}
               </div>
               {r.status === "pending" && (
-                <div className="mt-3 pl-14">
+                <div className="mt-3 ps-14">
                   <textarea value={notes[r.id] || ""} onChange={e => setNotes(n => ({ ...n, [r.id]: e.target.value }))}
                     maxLength={1000} rows={rejecting?.id === r.id ? 2 : 1}
                     placeholder={rejecting?.id === r.id ? "Reason for the patient (e.g. please book a review visit first)" : "Optional note to the patient"}
@@ -147,7 +147,7 @@ export default function DoctorRefillsPage() {
       )}
 
       {toast && (
-        <div className="fixed bottom-6 right-6 z-50 rounded-xl bg-slate-900 text-white text-sm px-4 py-3 shadow-lg">{toast}</div>
+        <div className="fixed bottom-6 end-6 z-50 rounded-xl bg-slate-900 text-white text-sm px-4 py-3 shadow-lg">{toast}</div>
       )}
     </div>
   );

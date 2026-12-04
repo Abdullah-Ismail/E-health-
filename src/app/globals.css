@@ -36,3 +36,14 @@
   .badge-low     { @apply rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-800; }
   .badge-critical{ @apply rounded-full bg-red-600 px-2.5 py-0.5 text-xs font-medium text-white; }
 }
+
+/* Right-to-left (Arabic, Kurdish): mirror arrows and chevrons that point "forward" or "back" */
+[dir="rtl"] .lucide-arrow-right, [dir="rtl"] .lucide-arrow-left,
+[dir="rtl"] .lucide-chevron-right, [dir="rtl"] .lucide-chevron-left,
+[dir="rtl"] .lucide-chevrons-right, [dir="rtl"] .lucide-chevrons-left { transform: scaleX(-1); }
+/* Numbers, IDs, codes, phone numbers and maps stay left-to-right inside RTL text */
+[dir="rtl"] input[type="email"], [dir="rtl"] input[type="tel"], [dir="rtl"] .leaflet-container { direction: ltr; }
+[dir="rtl"] .font-mono { unicode-bidi: isolate; }
+/* Much record content (names, diagnoses, facility names) is still English: let each run pick its own
+   direction so "12 months" or "Dr. Omar." don't come out reversed inside Arabic/Kurdish pages. */
+[dir="rtl"] :is(p, li, span, a, button, b, strong, label, option, td, th) { unicode-bidi: plaintext; }

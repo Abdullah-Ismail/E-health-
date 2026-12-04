@@ -108,7 +108,7 @@ export default function ChatPage() {
   return (
     <div className="flex h-screen">
       {/* Conversation list */}
-      <div className="w-80 shrink-0 border-r border-slate-200 bg-white flex flex-col">
+      <div className="w-80 shrink-0 border-e border-slate-200 bg-white flex flex-col">
         <div className="px-5 py-5 border-b border-slate-100">
           <h1 className="font-bold text-slate-900">Messages</h1>
           <p className="text-xs text-slate-500 mt-0.5">Secure chat with your care team</p>
@@ -119,7 +119,7 @@ export default function ChatPage() {
           )}
           {conversations.map(c => (
             <button key={c.partner_id} onClick={() => openThread(c.partner_id, `${c.role === "doctor" ? "Dr. " : ""}${c.first_name} ${c.last_name}`, c.role)}
-              className={`w-full flex items-center gap-3 px-5 py-3.5 text-left hover:bg-slate-50 transition border-b border-slate-50 ${partner?.id === c.partner_id ? "bg-health-50/60" : ""}`}>
+              className={`w-full flex items-center gap-3 px-5 py-3.5 text-start hover:bg-slate-50 transition border-b border-slate-50 ${partner?.id === c.partner_id ? "bg-health-50/60" : ""}`}>
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-health-100 text-health-800 text-sm font-semibold">
                 {c.first_name[0]}{c.last_name[0]}
               </div>
@@ -142,7 +142,7 @@ export default function ChatPage() {
           )}
           {contacts.map(c => (
             <button key={c.partner_id} onClick={() => openThread(c.partner_id, `${c.role === "doctor" ? "Dr. " : ""}${c.first_name} ${c.last_name}`, c.specialization || c.role)}
-              className="w-full flex items-center gap-3 px-5 py-3 text-left hover:bg-slate-50 transition">
+              className="w-full flex items-center gap-3 px-5 py-3 text-start hover:bg-slate-50 transition">
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600 text-xs font-semibold">
                 {c.first_name[0]}{c.last_name[0]}
               </div>
@@ -179,7 +179,7 @@ export default function ChatPage() {
                 const mine = m.sender_id === myId;
                 return (
                   <div key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
-                    <div className={`max-w-[70%] rounded-2xl px-4 py-2.5 text-sm ${mine ? "bg-health-600 text-white rounded-br-md" : "bg-white border border-slate-200 text-slate-700 rounded-bl-md"}`}>
+                    <div className={`max-w-[70%] rounded-2xl px-4 py-2.5 text-sm ${mine ? "bg-health-600 text-white rounded-ee-md" : "bg-white border border-slate-200 text-slate-700 rounded-es-md"}`}>
                       {m.attachment_url && (
                         m.attachment_url.endsWith(".pdf") ? (
                           <a href={m.attachment_url} target="_blank" rel="noreferrer"

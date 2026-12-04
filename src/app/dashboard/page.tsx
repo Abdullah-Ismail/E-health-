@@ -11,6 +11,7 @@ import { getDiseases, getFamilyPhysician, getScreenings, getUpcoming, getVisits 
 import { screeningStatus } from "@/lib/screening";
 import { EncounterBadge } from "@/components/portal-ui";
 import MiniCalendar from "@/components/MiniCalendar";
+import { getT } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +20,7 @@ export default async function HomePage() {
   if (!session) redirect("/login");
   const u = session.user;
   const uid = u.id;
+  const t = getT();
 
   const [visits, upcoming, family, diseases, screenings, vitals, meds, alerts] = await Promise.all([
     getVisits(uid, { limit: 4 }),
@@ -47,22 +49,22 @@ export default async function HomePage() {
   ].filter(Boolean) as { label: string; value: string; unit: string; normal: boolean }[] : [];
 
   const hour = new Date().getHours();
-  const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  const greeting = hour < 12 ? t("home.morning") : hour < 18 ? t("home.afternoon") : t("home.evening");
 
   const actions: { label: string; hint: string; href: string; icon: LucideIcon; tone: string }[] = [
-    { label: "Where is my medication?", hint: "Prescription & pharmacy status", href: "/dashboard/prescriptions", icon: Pill, tone: "bg-blue-50 text-blue-600" },
-    { label: "Book an appointment", hint: "PHC, clinics and hospitals", href: "/dashboard/appointments", icon: Calendar, tone: "bg-health-50 text-health-600" },
-    { label: "Emergency contacts", hint: "Ambulance, nearest ER", href: "/dashboard/emergency", icon: Siren, tone: "bg-red-50 text-red-600" },
-    { label: "Nearby care", hint: "Hospitals, labs, pharmacies", href: "/dashboard/map", icon: MapPin, tone: "bg-amber-50 text-amber-600" },
-    { label: "My reports", hint: "Sick leave & certificates", href: "/dashboard/reports", icon: FileBadge, tone: "bg-indigo-50 text-indigo-600" },
-    { label: "Settings", hint: "Profile & notifications", href: "/dashboard/settings", icon: Settings, tone: "bg-slate-100 text-slate-600" },
+    { label: t("home.qa.medication"), hint: t("home.qa.medicationHint"), href: "/dashboard/prescriptions", icon: Pill, tone: "bg-blue-50 text-blue-600" },
+    { label: t("home.qa.book"), hint: t("home.qa.bookHint"), href: "/dashboard/appointments", icon: Calendar, tone: "bg-health-50 text-health-600" },
+    { label: t("home.qa.emergency"), hint: t("home.qa.emergencyHint"), href: "/dashboard/emergency", icon: Siren, tone: "bg-red-50 text-red-600" },
+    { label: t("home.qa.nearby"), hint: t("home.qa.nearbyHint"), href: "/dashboard/map", icon: MapPin, tone: "bg-amber-50 text-amber-600" },
+    { label: t("home.qa.reports"), hint: t("home.qa.reportsHint"), href: "/dashboard/reports", icon: FileBadge, tone: "bg-indigo-50 text-indigo-600" },
+    { label: t("home.qa.settings"), hint: t("home.qa.settingsHint"), href: "/dashboard/settings", icon: Settings, tone: "bg-slate-100 text-slate-600" },
   ];
 
   return (
     <div className="mx-auto max-w-7xl p-4 sm:p-6 lg:p-8">
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-slate-900">{greeting}, {u.firstName}</h1>
-        <p className="mt-1 text-sm text-slate-500">{format(new Date(), "EEEE d MMMM yyyy")} · your national health record from every clinic and hospital you have visited</p>
+        <p className="mt-1 text-sm text-slate-500">{format(new Date(), "EEEE d MMMM yyyy")} · {t("home.sub")}</p>
       </div>
 
       {/* Alerts */}
@@ -91,7 +93,7 @@ export default async function HomePage() {
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
         <section className="card lg:col-span-2">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="font-semibold text-slate-900">Recent visits</h2>
+            <h2 className="font-semibold text-slate-900">{t("home.recentVisits")}</h2>
             <Link href="/dashboard/visits" className="inline-flex items-center gap-1 text-sm font-medium text-health-600 hover:underline">
               All visits <ArrowRight className="w-3.5 h-3.5" />
             </Link>
@@ -125,7 +127,7 @@ export default async function HomePage() {
         </section>
 
         <section className="card flex flex-col">
-          <h2 className="mb-4 font-semibold text-slate-900">My family physician</h2>
+          <h2 className="mb-4 font-semibold text-slate-900">{t("home.familyPhysician")}</h2>
           {family ? (
             <>
               <div className="flex items-center gap-3">
@@ -163,7 +165,7 @@ export default async function HomePage() {
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
         <section className="card">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-semibold text-slate-900">My appointments</h2>
+            <h2 className="font-semibold text-slate-900">{t("home.myAppointments")}</h2>
             <span className="text-xs text-slate-500">{upcoming.length} upcoming</span>
           </div>
           <MiniCalendar events={upcoming.map((a) => ({
@@ -172,7 +174,7 @@ export default async function HomePage() {
         </section>
 
         <section className="card lg:col-span-2">
-          <h2 className="mb-4 font-semibold text-slate-900">Quick actions</h2>
+          <h2 className="mb-4 font-semibold text-slate-900">{t("home.quickActions")}</h2>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
             {actions.map((a) => (
               <Link key={a.label} href={a.href}
@@ -192,7 +194,7 @@ export default async function HomePage() {
       <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-3">
         <section className="card">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-semibold text-slate-900">Latest vitals</h2>
+            <h2 className="font-semibold text-slate-900">{t("home.latestVitals")}</h2>
             <TrendingUp className="w-4 h-4 text-health-600" />
           </div>
           {vitalRows.length === 0 ? <p className="text-sm text-slate-500">No vitals recorded yet.</p> : (
@@ -214,7 +216,7 @@ export default async function HomePage() {
 
         <section className="card">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-semibold text-slate-900">Ongoing conditions</h2>
+            <h2 className="font-semibold text-slate-900">{t("home.conditions")}</h2>
             <Link href="/dashboard/diseases" className="text-xs font-medium text-health-600 hover:underline">View all</Link>
           </div>
           {conditions.length === 0 ? <p className="text-sm text-slate-500">No ongoing conditions.</p> : (
@@ -234,7 +236,7 @@ export default async function HomePage() {
 
         <section className="card">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-semibold text-slate-900">Current medications</h2>
+            <h2 className="font-semibold text-slate-900">{t("home.medications")}</h2>
             <Link href="/dashboard/prescriptions" className="text-xs font-medium text-health-600 hover:underline">Prescriptions</Link>
           </div>
           {meds.rows.length === 0 ? <p className="text-sm text-slate-500">No active medications.</p> : (

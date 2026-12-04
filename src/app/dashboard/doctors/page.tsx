@@ -62,10 +62,10 @@ export default function DoctorsPage() {
         <div className="px-8 py-6 border-b border-slate-200 bg-white">
           <h1 className="text-2xl font-bold text-slate-900 mb-4">Find a doctor</h1>
           <div className="relative mb-4">
-            <Search className="absolute left-3 top-3 w-4 h-4 text-slate-400" />
+            <Search className="absolute start-3 top-3 w-4 h-4 text-slate-400" />
             <input value={search} onChange={e => setSearch(e.target.value)}
               placeholder="Search by doctor name…"
-              className="w-full rounded-xl border border-slate-200 pl-10 pr-4 py-2.5 text-sm outline-none focus:border-health-400 focus:ring-1 focus:ring-health-400" />
+              className="w-full rounded-xl border border-slate-200 ps-10 pe-4 py-2.5 text-sm outline-none focus:border-health-400 focus:ring-1 focus:ring-health-400" />
           </div>
           <div className="flex gap-2 mb-4">
             {[["all", "All types"], ["telemedicine", "Video only"], ["in-person", "In-person only"]].map(([v, l]) => (
@@ -90,7 +90,7 @@ export default function DoctorsPage() {
           {!loading && doctors.length === 0 && <p className="text-sm text-slate-500">No doctors match your filters.</p>}
           {!loading && doctors.map(d => (
             <button key={d.id} onClick={() => openDetail(d.id)}
-              className="w-full card flex items-center gap-5 text-left hover:border-health-300 transition">
+              className="w-full card flex items-center gap-5 text-start hover:border-health-300 transition">
               <div className="flex h-12 w-12 items-center justify-center rounded-full bg-health-100 text-health-800 font-semibold shrink-0">
                 {d.first_name[0]}{d.last_name[0]}
               </div>
@@ -104,7 +104,7 @@ export default function DoctorsPage() {
                   <span>{parseFloat(d.fee).toFixed(0)} JOD</span>
                 </div>
               </div>
-              <div className="text-right text-xs text-slate-500 shrink-0">
+              <div className="text-end text-xs text-slate-500 shrink-0">
                 {d.next_available_slot
                   ? <><div className="text-slate-400">Next available</div><div className="font-medium text-health-700">{format(new Date(d.next_available_slot), "EEE d MMM HH:mm")}</div></>
                   : <div className="text-slate-400">No slots this week</div>}
@@ -116,7 +116,7 @@ export default function DoctorsPage() {
 
       {/* Detail panel */}
       {detail && (
-        <div className="w-[380px] shrink-0 border-l border-slate-200 bg-white overflow-y-auto">
+        <div className="w-[380px] shrink-0 border-s border-slate-200 bg-white overflow-y-auto">
           <div className="p-6">
             <div className="flex items-start justify-between mb-4">
               <div className="flex h-14 w-14 items-center justify-center rounded-full bg-health-100 text-health-800 font-semibold text-lg">
@@ -168,7 +168,7 @@ export default function DoctorsPage() {
                     {[1, 2, 3, 4, 5].map(n => (
                       <Star key={n} className={`w-3 h-3 ${n <= r.rating ? "text-amber-400 fill-amber-400" : "text-slate-200"}`} />
                     ))}
-                    <span className="ml-auto text-[10px] text-slate-400">{format(new Date(r.created_at), "d MMM yyyy")}</span>
+                    <span className="ms-auto text-[10px] text-slate-400">{format(new Date(r.created_at), "d MMM yyyy")}</span>
                   </div>
                   {r.comment && <p className="text-xs text-slate-600">{r.comment}</p>}
                   <p className="text-[10px] text-slate-400 mt-1">— {r.patient_first_name}</p>

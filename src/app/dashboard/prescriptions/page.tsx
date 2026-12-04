@@ -89,7 +89,7 @@ export default function PrescriptionsPage() {
 
   return (
     <div className="p-8">
-      {toast && <div className="fixed top-4 right-4 z-[60] rounded-xl bg-slate-900 text-white text-sm px-4 py-3 shadow-lg">{toast}</div>}
+      {toast && <div className="fixed top-4 end-4 z-[60] rounded-xl bg-slate-900 text-white text-sm px-4 py-3 shadow-lg">{toast}</div>}
 
       <div className="flex items-center justify-between mb-8 flex-wrap gap-3">
         <div>
@@ -177,7 +177,7 @@ export default function PrescriptionsPage() {
             <div className="space-y-2">
               {pharmacies.map(p => (
                 <button key={p.id} disabled={busy} onClick={() => sendToPharmacy(p.id)}
-                  className="w-full rounded-xl border border-slate-200 p-3 text-left hover:border-health-400 hover:bg-health-50 transition">
+                  className="w-full rounded-xl border border-slate-200 p-3 text-start hover:border-health-400 hover:bg-health-50 transition">
                   <div className="font-medium text-slate-900 text-sm">{p.name}</div>
                   {p.address && <div className="text-xs text-slate-500">{p.address}</div>}
                 </button>

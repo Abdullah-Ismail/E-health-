@@ -229,7 +229,7 @@ export default function RecordsPage() {
   return (
     <div className="p-8 space-y-8">
       {toast && (
-        <div className="fixed top-4 right-4 z-50 rounded-xl bg-slate-900 text-white text-sm px-4 py-3 shadow-lg">{toast}</div>
+        <div className="fixed top-4 end-4 z-50 rounded-xl bg-slate-900 text-white text-sm px-4 py-3 shadow-lg">{toast}</div>
       )}
 
       <div className="flex items-start justify-between">
@@ -245,7 +245,7 @@ export default function RecordsPage() {
         <div className="flex items-center gap-2 mb-2">
           <AlertCircle className="w-4 h-4 text-red-600" />
           <span className="text-sm font-semibold text-red-800">Recorded allergies</span>
-          <button onClick={() => setShowAllergyForm(s => !s)} className="ml-auto inline-flex items-center gap-1 text-xs font-medium text-red-700 hover:underline">
+          <button onClick={() => setShowAllergyForm(s => !s)} className="ms-auto inline-flex items-center gap-1 text-xs font-medium text-red-700 hover:underline">
             <Plus className="w-3 h-3" /> Add allergy
           </button>
         </div>
@@ -280,7 +280,7 @@ export default function RecordsPage() {
         <div className="flex items-center gap-2 mb-4">
           <Activity className="w-5 h-5 text-health-600" />
           <h2 className="font-semibold text-slate-900">Vital signs</h2>
-          <button onClick={() => setShowVitalsForm(s => !s)} className="ml-auto btn-secondary text-xs py-1.5">
+          <button onClick={() => setShowVitalsForm(s => !s)} className="ms-auto btn-secondary text-xs py-1.5">
             <Plus className="w-3.5 h-3.5" /> Add reading
           </button>
         </div>
@@ -349,7 +349,7 @@ export default function RecordsPage() {
         <div className="flex items-center gap-2 mb-4">
           <FileText className="w-5 h-5 text-health-600" />
           <h2 className="font-semibold text-slate-900">Diagnoses</h2>
-          <div className="ml-auto flex gap-1">
+          <div className="ms-auto flex gap-1">
             {["", "active", "chronic", "resolved"].map(s => (
               <button key={s} onClick={() => setDiagFilter(s)}
                 className={`rounded-full px-3 py-1 text-xs font-medium transition ${diagFilter === s ? "bg-health-600 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`}>
@@ -362,12 +362,12 @@ export default function RecordsPage() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-slate-100">
-                <th className="text-left py-2 text-slate-500 font-medium">ICD code</th>
-                <th className="text-left py-2 text-slate-500 font-medium">Condition</th>
-                <th className="text-left py-2 text-slate-500 font-medium">Severity</th>
-                <th className="text-left py-2 text-slate-500 font-medium">Status</th>
-                <th className="text-left py-2 text-slate-500 font-medium">Diagnosed</th>
-                <th className="text-left py-2 text-slate-500 font-medium">Doctor</th>
+                <th className="text-start py-2 text-slate-500 font-medium">ICD code</th>
+                <th className="text-start py-2 text-slate-500 font-medium">Condition</th>
+                <th className="text-start py-2 text-slate-500 font-medium">Severity</th>
+                <th className="text-start py-2 text-slate-500 font-medium">Status</th>
+                <th className="text-start py-2 text-slate-500 font-medium">Diagnosed</th>
+                <th className="text-start py-2 text-slate-500 font-medium">Doctor</th>
                 <th className="py-2" />
               </tr>
             </thead>
@@ -406,7 +406,7 @@ export default function RecordsPage() {
         <div className="flex items-center gap-2 mb-4">
           <FlaskConical className="w-5 h-5 text-health-600" />
           <h2 className="font-semibold text-slate-900">Lab results</h2>
-          {labs[0] && <span className="ml-auto text-xs text-slate-400">Last updated: {format(new Date(labs[0].tested_at), "d MMM yyyy")}</span>}
+          {labs[0] && <span className="ms-auto text-xs text-slate-400">Last updated: {format(new Date(labs[0].tested_at), "d MMM yyyy")}</span>}
         </div>
 
         {labChart && (
@@ -431,12 +431,12 @@ export default function RecordsPage() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-slate-100">
-                <th className="text-left py-2 text-slate-500 font-medium">Test</th>
-                <th className="text-left py-2 text-slate-500 font-medium">Result</th>
-                <th className="text-left py-2 text-slate-500 font-medium">Reference</th>
-                <th className="text-left py-2 text-slate-500 font-medium">Status</th>
-                <th className="text-left py-2 text-slate-500 font-medium">Date</th>
-                <th className="text-left py-2 text-slate-500 font-medium">Lab</th>
+                <th className="text-start py-2 text-slate-500 font-medium">Test</th>
+                <th className="text-start py-2 text-slate-500 font-medium">Result</th>
+                <th className="text-start py-2 text-slate-500 font-medium">Reference</th>
+                <th className="text-start py-2 text-slate-500 font-medium">Status</th>
+                <th className="text-start py-2 text-slate-500 font-medium">Date</th>
+                <th className="text-start py-2 text-slate-500 font-medium">Lab</th>
                 <th className="py-2" />
               </tr>
             </thead>
@@ -481,7 +481,7 @@ export default function RecordsPage() {
         <div className="flex items-center gap-2 mb-4">
           <Pill className="w-5 h-5 text-health-600" />
           <h2 className="font-semibold text-slate-900">Medications</h2>
-          <div className="ml-auto flex gap-1">
+          <div className="ms-auto flex gap-1">
             {["active", "completed", "stopped", ""].map(s => (
               <button key={s} onClick={() => setMedFilter(s)}
                 className={`rounded-full px-3 py-1 text-xs font-medium transition ${medFilter === s ? "bg-health-600 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`}>
@@ -531,7 +531,7 @@ export default function RecordsPage() {
             <div className="flex items-center gap-2 mb-3">
               <Sparkles className="w-5 h-5 text-health-600" />
               <h3 className="font-semibold text-slate-900">{explain.lab.test_name}: {explain.lab.value} {explain.lab.unit}</h3>
-              <button onClick={() => setExplain(null)} className="ml-auto text-slate-400 hover:text-slate-600"><X className="w-4 h-4" /></button>
+              <button onClick={() => setExplain(null)} className="ms-auto text-slate-400 hover:text-slate-600"><X className="w-4 h-4" /></button>
             </div>
             {explain.loading
               ? <p className="text-sm text-slate-500 animate-pulse">Analyzing your result…</p>

@@ -200,7 +200,7 @@ export default function CheckInPage() {
           <div className="flex items-center gap-2 mb-3">
             <Clock className="w-4 h-4 text-blue-600" />
             <h2 className="font-semibold text-slate-900 text-sm">Checked in today</h2>
-            <span className="ml-auto text-xs text-slate-400">{queue.length}</span>
+            <span className="ms-auto text-xs text-slate-400">{queue.length}</span>
           </div>
           {queue.length === 0 && <p className="text-sm text-slate-400">No check-ins yet today.</p>}
           <div className="space-y-1">

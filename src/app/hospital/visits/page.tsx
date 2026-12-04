@@ -67,7 +67,7 @@ export default function HospitalVisitsPage() {
           <p className="p-10 text-center text-sm text-slate-400">No visits on this day.</p>
         ) : (
           <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-xs text-slate-500 text-left">
+            <thead className="bg-slate-50 text-xs text-slate-500 text-start">
               <tr>
                 <th className="px-4 py-3 font-medium">Time</th>
                 <th className="px-4 py-3 font-medium">Patient</th>

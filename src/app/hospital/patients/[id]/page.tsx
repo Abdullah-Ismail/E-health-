@@ -51,7 +51,7 @@ function Section({ icon: Icon, title, count, children, action }: { icon: any; ti
         <Icon className="w-4 h-4 text-indigo-600" />
         <h2 className="font-semibold text-slate-900">{title}</h2>
         {count !== undefined && <span className="text-xs text-slate-400">{count}</span>}
-        <div className="ml-auto">{action}</div>
+        <div className="ms-auto">{action}</div>
       </div>
       {children}
     </div>
@@ -184,7 +184,7 @@ export default function HospitalPatientPage() {
       <div className="rounded-xl border border-indigo-100 bg-white px-4 py-3 text-sm text-slate-600 flex items-center gap-2">
         <Network className="w-4 h-4 text-indigo-500 shrink-0" />
         National record from {Math.max(facilitiesInRecord.size, 1)} facilit{facilitiesInRecord.size === 1 ? "y" : "ies"}: {outside} entr{outside === 1 ? "y" : "ies"} came from outside {chart.viewerFacilityName}.
-        {latest && <span className="ml-auto text-xs text-slate-400">Latest vitals {format(new Date(latest.recorded_at), "d MMM yyyy")}: {latest.blood_pressure_systolic ? `BP ${latest.blood_pressure_systolic}/${latest.blood_pressure_diastolic}` : ""}{latest.heart_rate ? ` · HR ${latest.heart_rate}` : ""}{latest.blood_glucose ? ` · glucose ${latest.blood_glucose}` : ""}</span>}
+        {latest && <span className="ms-auto text-xs text-slate-400">Latest vitals {format(new Date(latest.recorded_at), "d MMM yyyy")}: {latest.blood_pressure_systolic ? `BP ${latest.blood_pressure_systolic}/${latest.blood_pressure_diastolic}` : ""}{latest.heart_rate ? ` · HR ${latest.heart_rate}` : ""}{latest.blood_glucose ? ` · glucose ${latest.blood_glucose}` : ""}</span>}
       </div>
 
       {/* Result entry */}
@@ -192,8 +192,8 @@ export default function HospitalPatientPage() {
         <form onSubmit={submit} className="card border-indigo-200 space-y-4">
           <div className="flex items-center">
             <h2 className="font-semibold text-slate-900">{form === "lab" ? "Record lab results" : form === "imaging" ? "Record imaging report" : "Record pathology report"}</h2>
-            <span className="ml-2 text-xs text-slate-400">saved to the national record as {chart.viewerFacilityName}</span>
-            <button type="button" onClick={() => setForm("")} className="ml-auto text-slate-400 hover:text-slate-600" aria-label="Close"><X className="w-5 h-5" /></button>
+            <span className="ms-2 text-xs text-slate-400">saved to the national record as {chart.viewerFacilityName}</span>
+            <button type="button" onClick={() => setForm("")} className="ms-auto text-slate-400 hover:text-slate-600" aria-label="Close"><X className="w-5 h-5" /></button>
           </div>
 
           <div className="grid md:grid-cols-2 gap-3">
@@ -339,7 +339,7 @@ export default function HospitalPatientPage() {
       <div className="grid gap-6 lg:grid-cols-2">
         <Section icon={FlaskConical} title="Lab results" count={chart.labResults.length}>
           {chart.labResults.length === 0 ? <p className="text-sm text-slate-400">No lab results yet.</p> : (
-            <div className="space-y-2 max-h-96 overflow-y-auto pr-1">
+            <div className="space-y-2 max-h-96 overflow-y-auto pe-1">
               {chart.labResults.map(l => (
                 <div key={l.id} className="flex items-start gap-3 border-b border-slate-50 pb-2 last:border-0">
                   <div className="flex-1 min-w-0">
@@ -347,7 +347,7 @@ export default function HospitalPatientPage() {
                     <div className="text-xs text-slate-400">{format(new Date(l.tested_at), "d MMM yyyy")}{l.reference_range ? ` · ref ${l.reference_range}` : ""}</div>
                     <div className="mt-1"><FacilityTag name={l.facility_name || l.lab_name} type={l.facility_type} mine={mine(l.facility_id)} /></div>
                   </div>
-                  <div className="text-right shrink-0">
+                  <div className="text-end shrink-0">
                     <div className="text-sm font-semibold text-slate-900">{l.value} <span className="text-xs font-normal text-slate-400">{l.unit}</span></div>
                     {l.status && <span className={LAB_STATUS[l.status]}>{l.status}</span>}
                   </div>
@@ -359,7 +359,7 @@ export default function HospitalPatientPage() {
 
         <Section icon={ScanLine} title="Imaging" count={chart.imaging.length}>
           {chart.imaging.length === 0 ? <p className="text-sm text-slate-400">No imaging studies yet.</p> : (
-            <div className="space-y-3 max-h-96 overflow-y-auto pr-1">
+            <div className="space-y-3 max-h-96 overflow-y-auto pe-1">
               {chart.imaging.map(s => (
                 <div key={s.id} className="border-b border-slate-50 pb-3 last:border-0">
                   <div className="flex items-center gap-2">
@@ -381,7 +381,7 @@ export default function HospitalPatientPage() {
 
       <Section icon={ClipboardList} title="Visits across all facilities" count={chart.visits.length}>
         {chart.visits.length === 0 ? <p className="text-sm text-slate-400">No visits.</p> : (
-          <div className="space-y-2 max-h-[28rem] overflow-y-auto pr-1">
+          <div className="space-y-2 max-h-[28rem] overflow-y-auto pe-1">
             {chart.visits.map(v => (
               <div key={v.id} className={`rounded-xl border p-3 ${mine(v.facility_id) ? "border-indigo-200 bg-indigo-50/30" : "border-slate-100"}`}>
                 <div className="flex flex-wrap items-center gap-2">
@@ -390,7 +390,7 @@ export default function HospitalPatientPage() {
                     {ENCOUNTER[v.encounter_type || "outpatient"]}
                   </span>
                   <FacilityTag name={v.facility_name} type={v.facility_type} mine={mine(v.facility_id)} />
-                  <span className="text-xs text-slate-400 ml-auto">Dr. {v.doctor_first_name} {v.doctor_last_name} · {v.specialization}</span>
+                  <span className="text-xs text-slate-400 ms-auto">Dr. {v.doctor_first_name} {v.doctor_last_name} · {v.specialization}</span>
                 </div>
                 <div className="text-sm text-slate-600 mt-1">{v.reason}</div>
                 {(v.diagnoses.length > 0 || v.medications.length > 0 || v.lab_count > 0) && (

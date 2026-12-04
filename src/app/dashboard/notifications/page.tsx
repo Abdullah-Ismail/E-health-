@@ -70,7 +70,7 @@ export default function NotificationsPage() {
 
   return (
     <div className="p-8 max-w-3xl">
-      {toast && <div className="fixed top-4 right-4 z-50 rounded-xl bg-slate-900 text-white text-sm px-4 py-3 shadow-lg">{toast}</div>}
+      {toast && <div className="fixed top-4 end-4 z-50 rounded-xl bg-slate-900 text-white text-sm px-4 py-3 shadow-lg">{toast}</div>}
 
       <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
         <div>
@@ -97,7 +97,7 @@ export default function NotificationsPage() {
                 <button type="button" onClick={() => togglePref(p.type)}
                   className={`relative h-6 w-11 rounded-full transition ${p.enabled ? "bg-health-600" : "bg-slate-300"}`}
                   aria-checked={p.enabled} role="switch">
-                  <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${p.enabled ? "left-[22px]" : "left-0.5"}`} />
+                  <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${p.enabled ? "start-[22px]" : "start-0.5"}`} />
                 </button>
               </label>
             ))}

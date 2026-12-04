@@ -67,17 +67,17 @@ export default function MapPage() {
   return (
     <div className="flex h-screen">
       {/* Left panel */}
-      <div className="w-96 shrink-0 border-r border-slate-200 bg-white flex flex-col">
+      <div className="w-96 shrink-0 border-e border-slate-200 bg-white flex flex-col">
         <div className="px-6 py-5 border-b border-slate-100">
           <h1 className="text-xl font-bold text-slate-900">Nearby care</h1>
           <p className="text-xs text-slate-500 mt-0.5">
             {locStatus === "granted" ? "Showing places near your location" : locStatus === "denied" ? "Location off — showing central Amman" : "Locating you…"}
           </p>
           <div className="relative mt-4">
-            <Search className="absolute left-3 top-3 w-4 h-4 text-slate-400" />
+            <Search className="absolute start-3 top-3 w-4 h-4 text-slate-400" />
             <input value={search} onChange={e => setSearch(e.target.value)}
               placeholder="Search by name…"
-              className="w-full rounded-xl border border-slate-200 pl-10 pr-4 py-2.5 text-sm outline-none focus:border-health-400 focus:ring-1 focus:ring-health-400" />
+              className="w-full rounded-xl border border-slate-200 ps-10 pe-4 py-2.5 text-sm outline-none focus:border-health-400 focus:ring-1 focus:ring-health-400" />
           </div>
           <div className="flex gap-1.5 mt-3 flex-wrap">
             {categories.map(c => (
@@ -115,7 +115,7 @@ export default function MapPage() {
                     {p.phone && <span className="flex items-center gap-0.5"><Phone className="w-3 h-3" />{p.phone}</span>}
                   </div>
                 </div>
-                <div className="text-right shrink-0">
+                <div className="text-end shrink-0">
                   <div className="text-xs font-semibold text-slate-700">{parseFloat(p.distance_km).toFixed(1)} km</div>
                   <a href={`https://www.google.com/maps/dir/?api=1&destination=${p.latitude},${p.longitude}`}
                     target="_blank" rel="noreferrer"

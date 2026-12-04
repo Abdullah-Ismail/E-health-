@@ -165,9 +165,9 @@ export default function HospitalOverview() {
               <tbody>
                 {data.topDiagnoses.map(d => (
                   <tr key={d.icd_code} className="border-b border-slate-50 last:border-0">
-                    <td className="py-2 pr-3 font-mono text-xs text-slate-500 w-20">{d.icd_code}</td>
-                    <td className="py-2 pr-3 text-slate-700">{d.description}</td>
-                    <td className="py-2 text-right font-medium text-slate-900">{d.n}</td>
+                    <td className="py-2 pe-3 font-mono text-xs text-slate-500 w-20">{d.icd_code}</td>
+                    <td className="py-2 pe-3 text-slate-700">{d.description}</td>
+                    <td className="py-2 text-end font-medium text-slate-900">{d.n}</td>
                   </tr>
                 ))}
               </tbody>
