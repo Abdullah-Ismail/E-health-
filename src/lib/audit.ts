@@ -24,10 +24,13 @@ export async function logAudit(
   try {
     const ip = req ? getClientIp(req) : null;
     const userAgent = req ? req.headers.get("user-agent") : null;
+    // Which patient this entry is about, so the patient can see it in their access log
+    const metaPatient = typeof metadata?.patientId === "string" ? (metadata.patientId as string) : null;
+    const patientId = metaPatient ?? (resource === "patients" ? resourceId : null);
     await query(
-      `INSERT INTO audit_logs (user_id, action, resource, resource_id, ip_address, user_agent, metadata)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-      [userId, action, resource, resourceId, ip, userAgent, metadata ? JSON.stringify(metadata) : null]
+      `INSERT INTO audit_logs (user_id, action, resource, resource_id, ip_address, user_agent, metadata, patient_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      [userId, action, resource, resourceId, ip, userAgent, metadata ? JSON.stringify(metadata) : null, patientId]
     );
   } catch (err) {
     console.error("Audit log failed:", err);

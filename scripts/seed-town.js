@@ -804,6 +804,45 @@ async function main() {
       console.log("   Sara placed in Hay Al-Jamiaa with a cross-facility ER episode, an admission, screening and upcoming visits");
     }
 
+    // ── Access log examples (who opened the record), shown to the patient ───
+    //    Sara and the sample resident get a few realistic entries, including one
+    //    emergency (break-glass) access with its reason.
+    await q(`DELETE FROM audit_logs WHERE metadata->>'seed' = 'town'`);
+    async function seedAccess(patientId, entries) {
+      for (const e of entries) {
+        if (!e.doc) continue;
+        await q(
+          `INSERT INTO audit_logs (user_id, action, resource, resource_id, metadata, patient_id, created_at, ip_address, user_agent)
+           VALUES ($1,$2,'patients',$3,$4,$3,$5,'10.20.0.15','Hospital workstation')`,
+          [e.doc.userId, e.action || "VIEW_PATIENT_CHART", patientId,
+           JSON.stringify({ seed: "town", facilityId: fac[e.doc.facility].id, ...(e.reason ? { reason: e.reason, emergency: true } : {}) }),
+           (() => { const t = new Date(Date.now() - e.daysAgo * DAY); t.setHours(between(8, 13), between(0, 59), 0, 0); return t; })()]
+        );
+        if (e.reason) {
+          await q(`INSERT INTO emergency_access (patient_id, user_id, facility_id, reason, created_at, expires_at)
+                   VALUES ($1,$2,$3,$4,$5,$5::timestamptz + INTERVAL '4 hours')`,
+            [patientId, e.doc.userId, fac[e.doc.facility].id, e.reason, new Date(Date.now() - e.daysAgo * DAY)]);
+        }
+      }
+    }
+    {
+      const er = doctors.find((d) => d.facility === "RAF-GTH" && /Emergency/.test(d.spec));
+      const sampleR = residents.find((r) => r.conditions.has("dm") && r.conditions.has("htn")) || residents[0];
+      await seedAccess(sampleR.id, [
+        { doc: sampleR.familyDoc, daysAgo: 40 }, { doc: sampleR.familyDoc, daysAgo: 12 },
+        { doc: er, daysAgo: 6, action: "EMERGENCY_ACCESS", reason: "Brought in confused with very high blood sugar; needed medicines and allergies" },
+        { doc: er, daysAgo: 6 },
+      ]);
+      const saraRow = (await q(`SELECT id FROM users WHERE email = 'sara@example.com'`)).rows[0];
+      if (saraRow) {
+        const mansourD = doctors.find((d) => d.demo && d.facility === "RAF-PHC-JAM");
+        const khalilD = doctors.find((d) => d.demo && d.facility === "RAF-GTH");
+        await seedAccess(saraRow.id, [
+          { doc: er, daysAgo: 45 }, { doc: mansourD, daysAgo: 38 }, { doc: khalilD, daysAgo: 30 }, { doc: mansourD, daysAgo: 9 },
+        ]);
+      }
+    }
+
     doctors.push(...clinicDoctors); // listed with the other logins below
 
     // Everyone already seen at a facility gets a hospital file there (the

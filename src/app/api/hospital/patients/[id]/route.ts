@@ -1,6 +1,7 @@
-import { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
+import { DENIED_MESSAGE } from "@/lib/consent";
 import { query } from "@/lib/db";
-import { requireFacilityStaff, facilityCanAccessPatient } from "@/lib/facility";
+import { requireFacilityStaff, facilityAccessDecision } from "@/lib/facility";
 import { getPatientChart } from "@/lib/chart";
 import { logAudit } from "@/lib/audit";
 import { ok, fail } from "@/lib/api";
@@ -11,8 +12,12 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     const [session, staff, deny] = await requireFacilityStaff();
     if (deny) return deny;
     if (!/^[0-9a-f-]{36}$/i.test(params.id)) return fail("Patient not found", 404);
-    if (!(await facilityCanAccessPatient(staff.facilityId, params.id))) {
-      return fail("This patient has no visit at your facility. Check them in by national ID to open their record.", 403);
+    const access = await facilityAccessDecision(staff.facilityId, session.user.id, params.id);
+    if (!access.allowed) {
+      if (access.reason === "no_relationship") {
+        return fail("This patient has no visit at your facility. Check them in by national ID to open their record.", 403);
+      }
+      return NextResponse.json({ success: false, error: DENIED_MESSAGE[access.reason], canUseEmergencyAccess: staff.emergencyRoom, reason: access.reason }, { status: 403 });
     }
 
     const [chart, visitsHere, file] = await Promise.all([
@@ -31,9 +36,9 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     ]);
     if (!chart) return fail("Patient not found", 404);
 
-    await logAudit(session.user.id, "VIEW_PATIENT_CHART", "patients", params.id, req, { facilityId: staff.facilityId, as: "facility" });
+    await logAudit(session.user.id, "VIEW_PATIENT_CHART", "patients", params.id, req, { facilityId: staff.facilityId, as: "facility", emergency: access.reason === "emergency" });
 
-    return ok({ ...chart, file: file.rows[0] ?? null, visitsHere: visitsHere.rows, viewerFacilityId: staff.facilityId, viewerFacilityName: staff.facilityName });
+    return ok({ ...chart, file: file.rows[0] ?? null, visitsHere: visitsHere.rows, viewerFacilityId: staff.facilityId, viewerFacilityName: staff.facilityName, emergencyAccess: access.reason === "emergency" });
   } catch (err) {
     console.error("Hospital patient chart error:", err);
     return fail("Server error", 500);

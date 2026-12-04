@@ -211,3 +211,32 @@ ties each account to one facility).
   (numbered in order of first visit), so existing databases work after `npm run db:migrate`.
 - Run `npm run db:migrate` (or `db:seed-town`, which applies the schema) once to add the
   new role, table and columns to an existing database.
+
+## Patient privacy: who can see my record, and who opened it
+
+Modelled on e-Nabız's privacy settings and access details log.
+
+- **Who can see my record** (`/dashboard/privacy`): the patient picks one of four levels
+  (`users.record_sharing`, rules in `src/lib/consent.ts`):
+  *My care team* (default, the rule above), *Only doctors who examined me* (hospital staff
+  only on the day of a visit), *Only my family doctor*, or *Nobody*. They can also **block a
+  specific doctor** (not their family doctor). Results are still saved to the record whatever
+  they choose; the setting only controls who can read it.
+- **Emergency access (break-glass)**: when a record is restricted, a doctor with a care
+  relationship (or a hospital with an emergency room) can still open it for 4 hours by giving
+  a reason. It goes into the access log with the reason and the patient is notified at once.
+- **Who opened my record** (`/dashboard/access-log`): every chart view, lookup, check-in and
+  record written by someone else, with who, role, facility and time, filterable by date.
+  Each entry has a **Report** button (stored in `access_reports` for the ministry's data
+  protection team; a review screen for them is a next step).
+- `logAudit()` stores the patient each entry is about (`audit_logs.patient_id`); pass
+  `{ patientId }` in the metadata for any new route that touches a patient.
+
+## End-to-end checks
+
+With the dev server running and the seeds loaded (`npm run db:seed && npm run db:seed-town`):
+
+```bash
+npm run test:e2e            # every check in scripts/e2e
+npm run test:e2e privacy    # only files whose name contains "privacy"
+```

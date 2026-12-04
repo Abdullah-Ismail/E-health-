@@ -12,6 +12,7 @@ export type NotificationType =
   | "appointment_cancelled"
   | "appointment_reminder"
   | "appointment_checked_in" // security-relevant: not user-configurable, so not in NOTIFICATION_TYPES
+  | "record_access"          // emergency access / privacy events: security-relevant, not user-configurable
   | "lab_result"
   | "prescription"
   | "message"

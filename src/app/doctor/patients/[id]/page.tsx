@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import EmergencyAccessGate from "@/components/EmergencyAccessGate";
 import { useParams, useSearchParams } from "next/navigation";
 import { format } from "date-fns";
 import {
@@ -11,7 +12,7 @@ import Link from "next/link";
 interface Chart {
   patient: { id: string; first_name: string; last_name: string; gender: string; date_of_birth: string; blood_type: string; phone: string; email: string; age: number; national_id?: string; district?: string | null };
   diagnoses: any[]; medications: any[]; allergies: any[]; labResults: any[]; vaccinations: any[]; vitals: any[];
-  visits: any[]; viewerFacilityId: string | null;
+  visits: any[]; viewerFacilityId: string | null; emergencyAccess?: boolean;
 }
 
 const FACILITY_STYLE: Record<string, string> = {
@@ -50,6 +51,7 @@ export default function PatientChartPage() {
   const [chart, setChart] = useState<Chart | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [restricted, setRestricted] = useState<{ message: string; canUse: boolean } | null>(null);
 
   const [showDxForm, setShowDxForm] = useState(false);
   const [showMedForm, setShowMedForm] = useState(false);
@@ -64,7 +66,11 @@ export default function PatientChartPage() {
 
   function load() {
     fetch(`/api/doctor/patients/${id}`).then(r => r.json())
-      .then(d => { if (d.success) setChart(d.data); else setError(d.error || "Failed to load"); })
+      .then(d => {
+        if (d.success) { setChart(d.data); setRestricted(null); }
+        else if (d.reason === "patient_choice" || d.reason === "blocked") setRestricted({ message: d.error, canUse: !!d.canUseEmergencyAccess });
+        else setError(d.error || "Failed to load");
+      })
       .finally(() => setLoading(false));
   }
   useEffect(load, [id]);
@@ -113,6 +119,12 @@ export default function PatientChartPage() {
   }
 
   if (loading) return <div className="p-8 text-slate-400 text-sm">Loading patient chart…</div>;
+  if (restricted) return (
+    <div className="p-8 max-w-4xl space-y-4">
+      <Link href="/doctor/patients" className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-700"><ChevronLeft className="w-4 h-4" /> Back to patients</Link>
+      <EmergencyAccessGate endpoint={`/api/doctor/patients/${id}/emergency-access`} message={restricted.message} allowed={restricted.canUse} onGranted={load} />
+    </div>
+  );
   if (error || !chart) return <div className="p-8 text-red-500 text-sm">{error || "Not found"}</div>;
 
   const { patient } = chart;
@@ -126,6 +138,12 @@ export default function PatientChartPage() {
       <Link href="/doctor/patients" className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-700">
         <ChevronLeft className="w-4 h-4" /> Back to patients
       </Link>
+
+      {chart.emergencyAccess && (
+        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+          You opened this record with emergency access. It closes automatically after 4 hours, and the patient can see that you opened it.
+        </div>
+      )}
 
       {checkedIn && (
         <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 flex items-center gap-2">

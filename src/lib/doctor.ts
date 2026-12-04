@@ -1,4 +1,5 @@
 import { query } from "@/lib/db";
+import { decideDoctorAccess, type AccessDecision } from "@/lib/consent";
 
 export interface DoctorProfile {
   doctorId: string;
@@ -46,19 +47,34 @@ export async function getDoctorProfile(userId: string): Promise<DoctorProfile | 
  * every facility — that is the point of a shared national record. Access is
  * still tied to a real care relationship, and every chart view is audited.
  */
-export async function doctorCanAccessPatient(doctorUserId: string, patientId: string): Promise<boolean> {
-  // 3. Family physician: the patient is registered with this doctor at their PHC.
-  const result = await query(
-    `SELECT 1 FROM doctors d
-     WHERE d.user_id = $1
-       AND (
-         EXISTS (SELECT 1 FROM users u WHERE u.id = $2 AND u.family_doctor_id = d.id)
-         OR EXISTS (SELECT 1 FROM appointments a
-                    WHERE a.patient_id = $2
-                      AND (a.doctor_id = d.id OR (d.facility_id IS NOT NULL AND a.facility_id = d.facility_id)))
-       )
-     LIMIT 1`,
+export async function doctorCareRelationship(doctorUserId: string, patientId: string) {
+  const r = await query<{ id: string; is_family: boolean; own_visit: boolean; facility_visit: boolean }>(
+    `SELECT d.id,
+            EXISTS (SELECT 1 FROM users u WHERE u.id = $2 AND u.family_doctor_id = d.id) AS is_family,
+            EXISTS (SELECT 1 FROM appointments a WHERE a.patient_id = $2 AND a.doctor_id = d.id) AS own_visit,
+            (d.facility_id IS NOT NULL AND EXISTS (SELECT 1 FROM appointments a WHERE a.patient_id = $2 AND a.facility_id = d.facility_id)) AS facility_visit
+     FROM doctors d WHERE d.user_id = $1 LIMIT 1`,
     [doctorUserId, patientId]
   );
-  return result.rows.length > 0;
+  const row = r.rows[0];
+  return {
+    doctorId: row?.id ?? null,
+    isFamilyDoctor: !!row?.is_family,
+    hasOwnVisit: !!row?.own_visit,
+    hasFacilityVisit: !!row?.facility_visit,
+  };
+}
+
+/** Access decision with the reason (for the UI); applies the patient's privacy choice. */
+export async function doctorAccessDecision(doctorUserId: string, patientId: string): Promise<AccessDecision> {
+  return decideDoctorAccess(doctorUserId, patientId, await doctorCareRelationship(doctorUserId, patientId));
+}
+
+/**
+ * The care relationship (rules 1-3 above), then the patient's own choice
+ * (users.record_sharing and blocked doctors, see lib/consent.ts). Emergency
+ * access granted to this doctor in the last few hours also lets them in.
+ */
+export async function doctorCanAccessPatient(doctorUserId: string, patientId: string): Promise<boolean> {
+  return (await doctorAccessDecision(doctorUserId, patientId)).allowed;
 }
