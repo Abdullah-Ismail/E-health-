@@ -4,7 +4,7 @@ import { Pill, Download, CheckCircle, XCircle, Send, ShieldAlert, X } from "luci
 import { QRCodeSVG } from "qrcode.react";
 import { format } from "date-fns";
 
-interface RxMed { id: string; name: string; dosage: string; frequency: string; duration: string | null; quantity: number | null; instructions: string | null; }
+interface RxMed { atc_code?: string | null; id: string; name: string; dosage: string; frequency: string; duration: string | null; quantity: number | null; instructions: string | null; }
 interface RxRow {
   id: string; issued_at: string; valid_until: string; status: string;
   pharmacy_name: string | null;
@@ -154,7 +154,7 @@ export default function PrescriptionsPage() {
             <div className="space-y-3">
               {selected.medications.map(m => (
                 <div key={m.id} className="rounded-xl bg-slate-50 p-3">
-                  <div className="font-medium text-slate-900 text-sm">{m.name} <span className="text-slate-400">{m.dosage}</span></div>
+                  <div className="font-medium text-slate-900 text-sm">{m.name} <span className="text-slate-400">{m.dosage}</span>{m.atc_code && <span className="ms-2 font-mono text-[10px] font-normal text-slate-400" title="WHO ATC code">ATC {m.atc_code}</span>}</div>
                   <div className="text-xs text-slate-500 mt-0.5">{m.frequency}{m.duration ? ` · ${m.duration}` : ""}{m.quantity != null ? ` · qty ${m.quantity}` : ""}</div>
                   {m.instructions && <div className="text-xs text-slate-400 mt-1">{m.instructions}</div>}
                 </div>

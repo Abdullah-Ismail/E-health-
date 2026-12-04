@@ -1,18 +1,21 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import EmergencyAccessGate from "@/components/EmergencyAccessGate";
+import { LAB_TESTS, findLabTest } from "@/lib/codes";
+import ChartDocuments from "@/components/ChartDocuments";
 import { useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { format } from "date-fns";
 import {
   AlertCircle, ChevronLeft, FlaskConical, ScanLine, Plus, X, Building2, Hospital, UserCheck, Network,
-  ClipboardList, HeartPulse, Pill, Syringe, Trash2,
+  ClipboardList, HeartPulse, Pill, Syringe, Trash2, Microscope,
 } from "lucide-react";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 interface Chart {
   patient: { id: string; first_name: string; last_name: string; gender: string; date_of_birth: string; blood_type: string | null; phone: string; national_id: string; district: string | null; age: number };
   diagnoses: any[]; medications: any[]; allergies: any[]; labResults: any[]; vaccinations: any[]; vitals: any[]; visits: any[]; imaging: any[];
+  documents?: any[];
   visitsHere: { id: string; scheduled_at: string; reason: string; encounter_type: string | null }[];
   viewerFacilityId: string; viewerFacilityName: string;
   file: { mrn: string; registered_at: string } | null;
@@ -66,7 +69,8 @@ export default function HospitalPatientPage() {
   const [restricted, setRestricted] = useState<{ message: string; canUse: boolean } | null>(null);
   const [notice, setNotice] = useState("");
 
-  const [form, setForm] = useState<"" | "lab" | "imaging">("");
+  const [form, setForm] = useState<"" | "lab" | "imaging" | "pathology">("");
+  const [path, setPath] = useState({ specimen: "", procedure: "", collectedAt: nowLocal(), gross: "", microscopic: "", diagnosis: "", pathologist: "", status: "final" });
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
   const [visitId, setVisitId] = useState("");
@@ -89,13 +93,15 @@ export default function HospitalPatientPage() {
   }, [id]);
   useEffect(load, [load]);
 
-  function openForm(f: "lab" | "imaging") { setForm(f); setFormError(""); setNotice(""); }
+  function openForm(f: "lab" | "imaging" | "pathology") { setForm(f); setFormError(""); setNotice(""); }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true); setFormError("");
-    const url = `/api/hospital/patients/${id}/${form === "lab" ? "labs" : "imaging"}`;
-    const payload = form === "lab"
+    const url = `/api/hospital/patients/${id}/${form === "lab" ? "labs" : form}`;
+    const payload = form === "pathology"
+      ? { ...path, appointmentId: visitId, collectedAt: new Date(path.collectedAt).toISOString() }
+      : form === "lab"
       ? { appointmentId: visitId, testedAt: new Date(lab.testedAt).toISOString(), labName: lab.labName, results: lab.results.filter(r => r.testName || r.value) }
       : { ...img, appointmentId: visitId, performedAt: new Date(img.performedAt).toISOString() };
     const d = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) })
@@ -109,6 +115,7 @@ export default function HospitalPatientPage() {
     setNotice(`${d.message}. The patient has been notified, and every facility that treats them can now see it.`);
     setForm("");
     setLab({ testedAt: nowLocal(), labName: "", results: [emptyLab()] });
+    setPath({ specimen: "", procedure: "", collectedAt: nowLocal(), gross: "", microscopic: "", diagnosis: "", pathologist: "", status: "final" });
     setImg({ modality: "X-ray", bodyPart: "", studyName: "", performedAt: nowLocal(), findings: "", impression: "", radiologist: "", status: "final" });
     load();
   }
@@ -163,6 +170,7 @@ export default function HospitalPatientPage() {
         <div className="flex gap-2">
           <button onClick={() => openForm("lab")} className="btn-primary bg-indigo-600 hover:bg-indigo-700 focus:ring-indigo-400"><FlaskConical className="w-4 h-4" /> Add lab results</button>
           <button onClick={() => openForm("imaging")} className="btn-secondary"><ScanLine className="w-4 h-4" /> Add imaging report</button>
+          <button onClick={() => openForm("pathology")} className="btn-secondary"><Microscope className="w-4 h-4" /> Add pathology report</button>
         </div>
       </div>
 
@@ -183,7 +191,7 @@ export default function HospitalPatientPage() {
       {form && (
         <form onSubmit={submit} className="card border-indigo-200 space-y-4">
           <div className="flex items-center">
-            <h2 className="font-semibold text-slate-900">{form === "lab" ? "Record lab results" : "Record imaging report"}</h2>
+            <h2 className="font-semibold text-slate-900">{form === "lab" ? "Record lab results" : form === "imaging" ? "Record imaging report" : "Record pathology report"}</h2>
             <span className="ml-2 text-xs text-slate-400">saved to the national record as {chart.viewerFacilityName}</span>
             <button type="button" onClick={() => setForm("")} className="ml-auto text-slate-400 hover:text-slate-600" aria-label="Close"><X className="w-5 h-5" /></button>
           </div>
@@ -206,6 +214,17 @@ export default function HospitalPatientPage() {
                   <input value={lab.labName} onChange={e => setLab({ ...lab, labName: e.target.value })} placeholder={`${chart.viewerFacilityName} laboratory`} className={input + " mt-1"} />
                 </label>
               </div>
+            ) : form === "pathology" ? (
+              <div className="grid grid-cols-2 gap-3">
+                <label className="text-xs text-slate-500">Specimen collected
+                  <input type="datetime-local" required value={path.collectedAt} max={nowLocal()} onChange={e => setPath({ ...path, collectedAt: e.target.value })} className={input + " mt-1"} />
+                </label>
+                <label className="text-xs text-slate-500">Status
+                  <select value={path.status} onChange={e => setPath({ ...path, status: e.target.value })} className={input + " mt-1"}>
+                    <option value="final">Final report</option><option value="pending">Received, report pending</option>
+                  </select>
+                </label>
+              </div>
             ) : (
               <div className="grid grid-cols-2 gap-3">
                 <label className="text-xs text-slate-500">Performed
@@ -226,10 +245,21 @@ export default function HospitalPatientPage() {
                 <span>Test</span><span>Value</span><span>Unit</span><span>Reference range</span><span>Flag</span><span />
               </div>
               {lab.results.map((r, i) => {
-                const set = (k: string, v: string) => setLab({ ...lab, results: lab.results.map((x, j) => j === i ? { ...x, [k]: v } : x) });
+                const set = (k: string, v: string) => setLab({ ...lab, results: lab.results.map((x, j) => {
+                  if (j !== i) return x;
+                  const next = { ...x, [k]: v };
+                  // Picking a test from the catalogue fills its usual unit and range (LOINC-coded on save)
+                  const t = k === "testName" ? findLabTest(v) : null;
+                  if (t) { if (!x.unit) next.unit = t.unit; if (!x.referenceRange) next.referenceRange = t.range; }
+                  return next;
+                }) });
+                const coded = findLabTest(r.testName);
                 return (
                   <div key={i} className="grid grid-cols-2 md:grid-cols-[2fr_1fr_1fr_1.3fr_1fr_auto] gap-2">
-                    <input required placeholder="e.g. HbA1c" value={r.testName} onChange={e => set("testName", e.target.value)} className={input} />
+                    <div>
+                      <input required placeholder="e.g. HbA1c" list="loinc-tests" value={r.testName} onChange={e => set("testName", e.target.value)} className={input} />
+                      {r.testName && <div className={`mt-0.5 text-[10px] ${coded ? "text-emerald-600" : "text-slate-400"}`}>{coded ? `LOINC ${coded.code}` : "Not in the coded test list"}</div>}
+                    </div>
                     <input required placeholder="7.2" value={r.value} onChange={e => set("value", e.target.value)} className={input} />
                     <input placeholder="%" value={r.unit} onChange={e => set("unit", e.target.value)} className={input} />
                     <input placeholder="4.0–5.6" value={r.referenceRange} onChange={e => set("referenceRange", e.target.value)} className={input} />
@@ -241,11 +271,33 @@ export default function HospitalPatientPage() {
                   </div>
                 );
               })}
+              <datalist id="loinc-tests">{LAB_TESTS.map(t => <option key={t.code} value={t.name}>{t.panel ? `${t.panel} · ` : ""}LOINC {t.code}</option>)}</datalist>
               {lab.results.length < 20 && (
                 <button type="button" onClick={() => setLab({ ...lab, results: [...lab.results, emptyLab()] })} className="text-xs text-indigo-600 hover:underline flex items-center gap-1">
                   <Plus className="w-3 h-3" /> Add another test
                 </button>
               )}
+            </div>
+          ) : form === "pathology" ? (
+            <div className="grid md:grid-cols-2 gap-3">
+              <label className="text-xs text-slate-500">Specimen
+                <input required placeholder="e.g. Skin, upper back — excision" value={path.specimen} onChange={e => setPath({ ...path, specimen: e.target.value })} className={input + " mt-1"} />
+              </label>
+              <label className="text-xs text-slate-500">Procedure
+                <input placeholder="e.g. Excisional biopsy" value={path.procedure} onChange={e => setPath({ ...path, procedure: e.target.value })} className={input + " mt-1"} />
+              </label>
+              <label className="text-xs text-slate-500">Gross description
+                <textarea rows={3} value={path.gross} onChange={e => setPath({ ...path, gross: e.target.value })} className={input + " mt-1"} />
+              </label>
+              <label className="text-xs text-slate-500">Microscopic description
+                <textarea rows={3} value={path.microscopic} onChange={e => setPath({ ...path, microscopic: e.target.value })} className={input + " mt-1"} />
+              </label>
+              <label className="text-xs text-slate-500">Diagnosis
+                <input required value={path.diagnosis} onChange={e => setPath({ ...path, diagnosis: e.target.value })} className={input + " mt-1"} />
+              </label>
+              <label className="text-xs text-slate-500">Pathologist
+                <input placeholder="Dr. …" value={path.pathologist} onChange={e => setPath({ ...path, pathologist: e.target.value })} className={input + " mt-1"} />
+              </label>
             </div>
           ) : (
             <div className="grid md:grid-cols-3 gap-3">
@@ -281,6 +333,8 @@ export default function HospitalPatientPage() {
           </div>
         </form>
       )}
+
+      <ChartDocuments documents={chart.documents ?? []} />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Section icon={FlaskConical} title="Lab results" count={chart.labResults.length}>

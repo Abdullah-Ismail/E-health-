@@ -88,3 +88,53 @@ export const refillDecisionSchema = z
 export const emergencyAccessSchema = z.object({
   reason: z.string().trim().min(10, "Describe the emergency (at least 10 characters)").max(500),
 });
+
+// ─── Clinical documents written from the doctor chart ───────────────────────
+const optText = (max: number) => z.string().trim().max(max).optional().or(z.literal(""));
+const dateTime = z.string().refine((v) => !Number.isNaN(Date.parse(v)), "Invalid date/time");
+
+export const dischargeSummarySchema = z.object({
+  appointmentId: z.string().uuid("Choose the admission"),
+  admittedAt: dateTime,
+  dischargedAt: dateTime,
+  department: optText(100),
+  admissionReason: trimmed(2000),
+  finalDiagnosis: trimmed(2000),
+  hospitalCourse: optText(5000),
+  procedures: optText(2000),
+  dischargeMedications: optText(2000),
+  followUp: optText(2000),
+  conditionAtDischarge: z.enum(["Recovered", "Improved", "Stable", "Unchanged", "Transferred", "Left against medical advice", "Deceased"]),
+}).refine((d) => Date.parse(d.dischargedAt) >= Date.parse(d.admittedAt), { message: "Discharge must be after admission", path: ["dischargedAt"] });
+
+export const medicalReportSchema = z.object({
+  reportType: z.enum(["sick_leave", "fitness", "driving_licence", "disability"]),
+  appointmentId: z.string().uuid().optional().or(z.literal("")),
+  title: optText(200),
+  startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().or(z.literal("")),
+  endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().or(z.literal("")),
+  details: trimmed(3000),
+}).refine((d) => d.reportType !== "sick_leave" || (!!d.startDate && !!d.endDate), { message: "Sick leave needs a start and end date", path: ["endDate"] })
+  .refine((d) => !d.startDate || !d.endDate || d.endDate >= d.startDate, { message: "End date is before start date", path: ["endDate"] });
+
+export const vaccinationRecordSchema = z.object({
+  vaccineName: trimmed(200),
+  dose: optText(50),
+  administeredAt: dateTime,
+  batchNumber: optText(100),
+  nextDueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().or(z.literal("")),
+  appointmentId: z.string().uuid().optional().or(z.literal("")),
+});
+
+export const pathologyReportSchema = z.object({
+  appointmentId: z.string().uuid().optional().or(z.literal("")),
+  specimen: trimmed(200),
+  procedure: optText(200),
+  collectedAt: dateTime,
+  reportedAt: dateTime.optional().or(z.literal("")),
+  gross: optText(5000),
+  microscopic: optText(5000),
+  diagnosis: trimmed(3000),
+  pathologist: optText(200),
+  status: z.enum(["pending", "final"]).default("final"),
+});

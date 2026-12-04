@@ -107,11 +107,11 @@ export async function getDiseases(patientId: string) {
 
 export interface LabRow {
   id: string; test_name: string; value: string; unit: string | null; reference_range: string | null;
-  status: string | null; tested_at: string; lab_name: string | null; facility_name: string | null;
+  status: string | null; tested_at: string; lab_name: string | null; facility_name: string | null; loinc_code: string | null;
 }
 export async function getLabs(patientId: string) {
   const r = await query<LabRow>(
-    `SELECT l.id, l.test_name, l.value, l.unit, l.reference_range, l.status, l.tested_at, l.lab_name, f.name AS facility_name
+    `SELECT l.id, l.test_name, l.value, l.unit, l.reference_range, l.status, l.tested_at, l.lab_name, l.loinc_code, f.name AS facility_name
      FROM lab_results l LEFT JOIN facilities f ON f.id = l.facility_id
      WHERE l.patient_id = $1 ORDER BY l.tested_at DESC`,
     [patientId]

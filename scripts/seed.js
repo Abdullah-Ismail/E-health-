@@ -307,6 +307,8 @@ async function seed() {
     );
   }
 
+  await require("./backfill-codes").backfillCodes((q, p) => pool.query(q, p)); // LOINC / ATC codes
+
   console.log("✅ Seed complete!");
   console.log("   Patient login:  sara@example.com / password123");
   console.log("   Doctor logins:  dr.hassan@example.com, dr.khalil@example.com, dr.mansour@example.com / password123");

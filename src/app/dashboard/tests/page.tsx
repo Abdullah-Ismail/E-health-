@@ -54,7 +54,7 @@ export default async function TestsPage() {
                   <tbody>
                     {g.rows.map((l) => (
                       <tr key={l.id} className={`border-t border-slate-50 ${l.status === "critical" ? "bg-red-50/60" : l.status && l.status !== "normal" ? "bg-amber-50/40" : ""}`}>
-                        <td className="px-5 py-2.5 text-slate-800">{l.test_name}</td>
+                        <td className="px-5 py-2.5 text-slate-800">{l.test_name}{l.loinc_code && <span className="ms-2 font-mono text-[10px] text-slate-400" title="LOINC code: the international code for this test">LOINC {l.loinc_code}</span>}</td>
                         <td className="px-3 py-2.5 font-semibold text-slate-900 whitespace-nowrap">{l.value} <span className="font-normal text-slate-400">{l.unit}</span></td>
                         <td className="px-3 py-2.5 text-slate-500 whitespace-nowrap">{l.reference_range ?? "—"}</td>
                         <td className="px-5 py-2.5 text-right">{l.status && <span className={STATUS[l.status] ?? "badge-normal"}>{l.status}</span>}</td>
