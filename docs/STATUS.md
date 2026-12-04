@@ -36,6 +36,27 @@ See [CLAUDE.md](../CLAUDE.md) for the vision, views and how to run it.
 - LOINC/ATC catalogues are a starting subset, to be checked against official releases and MoH lists.
 - Production hardening: Redis for rate limiting and SSE, object storage for uploads, CSP, encryption at rest, pen-testing.
 
+## Future plans / to-do
+
+Plans only, not started. Each has a GitHub issue with the [`future`](https://github.com/Abdullah-Ismail/E-health-/issues?q=is%3Aissue+label%3Afuture) label.
+
+**National scale and staff**
+
+- [ ] One national system for all Iraqi hospitals: each hospital is a facility in the same system, not a separate system per hospital ([#13](https://github.com/Abdullah-Ismail/E-health-/issues/13))
+- [ ] Personal login for every doctor and hospital staff member, replacing the shared hospital account, so the access log shows *who* opened a record ([#14](https://github.com/Abdullah-Ismail/E-health-/issues/14))
+- [ ] Create staff accounts at scale: bulk import from MoH staff lists and the Iraqi Medical Association register, hospital admins manage their own staff, doctor self-signup verified by national ID + licence, hospitals with their own systems send data via FHIR ([#15](https://github.com/Abdullah-Ismail/E-health-/issues/15))
+- [ ] Show which doctors are on shift now at each hospital (open question: a doctor who works at two hospitals) ([#16](https://github.com/Abdullah-Ismail/E-health-/issues/16))
+- [ ] Clinic front-desk view (low priority, "not for now") ([#17](https://github.com/Abdullah-Ismail/E-health-/issues/17))
+
+**Carried over from the skipped list**
+
+- [ ] Native-speaker review of Arabic and Kurdish, translate remaining screens ([#18](https://github.com/Abdullah-Ismail/E-health-/issues/18))
+- [ ] Ministry review screen for reported accesses ([#19](https://github.com/Abdullah-Ismail/E-health-/issues/19))
+- [ ] Ministry dashboards ([#20](https://github.com/Abdullah-Ismail/E-health-/issues/20))
+- [ ] PDF export of the whole health record ([#21](https://github.com/Abdullah-Ismail/E-health-/issues/21))
+- [ ] Mobile app ([#22](https://github.com/Abdullah-Ismail/E-health-/issues/22))
+- [ ] OAuth (SMART on FHIR) and mTLS for the FHIR API ([#23](https://github.com/Abdullah-Ismail/E-health-/issues/23))
+
 ## Next steps
 
 1. Native-speaker review of the Arabic and Kurdish translations.
