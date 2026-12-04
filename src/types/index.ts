@@ -10,7 +10,7 @@ export interface User {
   dateOfBirth: string;      // ISO date
   gender: "male" | "female" | "other";
   bloodType?: string;
-  role: "patient" | "doctor" | "nurse" | "admin" | "facility_admin";
+  role: "patient" | "doctor" | "nurse" | "admin" | "facility_admin" | "pharmacist";
   avatarUrl?: string;
   emergencyContactName?: string;
   emergencyContactPhone?: string;

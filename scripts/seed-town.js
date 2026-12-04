@@ -76,6 +76,8 @@ const FACILITIES = [
   { code: "RAF-PHC-SHU", name: "Hay Al-Shuhada Primary Health Care Center", ar: "مركز الرعاية الصحية الأولية في حي الشهداء", type: "primary_care", own: "public", district: "Hay Al-Shuhada", lat: 32.4705, lng: 44.4264, beds: null, er: false, phone: "+964 30 222 3200" },
   { code: "RAF-CLN-ZAH", name: "Al-Zahraa Family Medicine Clinic", ar: "عيادة الزهراء لطب الأسرة", type: "clinic", own: "private", district: "Hay Al-Zahraa", lat: 32.4869, lng: 44.4471, beds: null, er: false, phone: "+964 770 512 3300" },
   { code: "RAF-CLN-NOR", name: "Al-Nour Specialist Polyclinic", ar: "مجمع النور التخصصي", type: "clinic", own: "private", district: "Al-Souq Al-Kabir", lat: 32.4818, lng: 44.4245, beds: null, er: false, phone: "+964 781 455 9900" },
+  { code: "RAF-PHR-JAM", name: "Al-Jamiaa Pharmacy", ar: "صيدلية الجامعة", type: "pharmacy", own: "private", district: "Hay Al-Jamiaa", lat: 32.4902, lng: 44.4339, beds: null, er: false, phone: "+964 780 222 6100" },
+  { code: "RAF-PHR-SHF", name: "Al-Shifa Pharmacy", ar: "صيدلية الشفاء", type: "pharmacy", own: "private", district: "Al-Souq Al-Kabir", lat: 32.4801, lng: 44.4226, beds: null, er: false, phone: "+964 770 455 6200" },
   { code: "RAF-LAB", name: "Al-Rafidain Central Public Health Laboratory", ar: "مختبر الصحة العامة المركزي", type: "lab", own: "public", district: "Hay Al-Askari", lat: 32.4851, lng: 44.4316, beds: null, er: false, phone: "+964 30 222 5000" },
 ];
 const DISTRICTS = [
@@ -119,6 +121,12 @@ const FACILITY_ADMINS = [
   ["RAF-GTH", "admin.gth", "Wissam", "Al-Karbalai", "male", "Hospital administrator"],
   ["RAF-MCH", "admin.mch", "Sundus", "Al-Hilli", "female", "Hospital administrator"],
   ["RAF-SHF", "admin.shf", "Laith", "Al-Asadi", "male", "Hospital manager"],
+];
+
+// Pharmacist logins. They open the pharmacy view at /pharmacy.
+const PHARMACISTS = [
+  ["RAF-PHR-JAM", "pharm.jamiaa", "Rana", "Al-Khafaji", "female"],
+  ["RAF-PHR-SHF", "pharm.shifa", "Omar", "Al-Ani", "male"],
 ];
 
 // Specialty outpatient clinics at the hospitals, so the registration desk can
@@ -260,6 +268,18 @@ async function main() {
       facilityAdmins.push({ email, facility: fac[code].name });
     }
     console.log(`   ${facilityAdmins.length} hospital system accounts`);
+    const pharmacists = [];
+    for (const [idx, [code, local, first, last, gender]] of PHARMACISTS.entries()) {
+      const email = `${local}@${DOMAIN}`;
+      const u = await q(
+        `INSERT INTO users (national_id, email, phone, password_hash, first_name, last_name, date_of_birth, gender, role, is_verified, district)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'pharmacist',TRUE,$9) RETURNING id`,
+        [`18${String(80000100 + idx + 1).padStart(10, "0")}`, email, `+964770810${String(idx + 1).padStart(4, "0")}`, hash, first, last,
+         `198${idx + 5}-0${idx + 2}-2${idx}`, gender, fac[code].district]
+      );
+      await q(`INSERT INTO facility_staff (user_id, facility_id, job_title) VALUES ($1,$2,'Pharmacist')`, [u.rows[0].id, fac[code].id]);
+      pharmacists.push({ email, facility: fac[code].name });
+    }
 
     // ── 3c. Specialty clinic doctors (kept out of the visit history above)
     const clinicDoctors = [];
@@ -920,6 +940,8 @@ async function main() {
     for (const d of doctors) console.log(`   · ${(d.email || "(demo) " + d.name).padEnd(44)} ${d.spec.padEnd(24)} ${fac[d.facility].name}`);
     console.log("\n   Hospital system logins (password123) → /hospital:");
     for (const a of facilityAdmins) console.log(`   · ${a.email.padEnd(44)} ${a.facility}`);
+    console.log("\n   Pharmacy logins (password123) → /pharmacy:");
+    for (const a of pharmacists) console.log(`   · ${a.email.padEnd(44)} ${a.facility}`);
     const sample = residents.find((r) => r.conditions.has("dm") && r.conditions.has("htn")) || residents[0];
     const sampleEmail = (await pool.query(`SELECT email FROM users WHERE id = $1`, [sample.id])).rows[0].email;
     console.log(`\n   Sample resident with a cross-facility history: ${sampleEmail} (password123)`);

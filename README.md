@@ -288,3 +288,19 @@ Parents and legal guardians see and manage their children's records until the ch
   chart. `npm run db:migrate` (and both seeds) code existing rows (`scripts/backfill-codes.js`).
   The catalogues are a starting point: check them against the official LOINC and WHO ATC releases
   and the ministry's lists before production.
+
+## Pharmacies: dispensing e-prescriptions
+
+A fourth view for pharmacists at `/pharmacy` (role `pharmacist`, attached to a facility of type
+`pharmacy` through `facility_staff`). `src/lib/pharmacy.ts`.
+
+- **Find prescriptions** by the patient's national ID (all valid ones), the 8-character
+  **prescription code** now shown next to the QR in the patient's app, or by scanning that QR
+  (its national ID must match the prescription).
+- The patient's **allergies and current medicines** are shown before dispensing.
+- **Dispense** per medicine, in parts if needed (up to the prescribed quantity), with the product
+  actually given. The prescription becomes *partially dispensed* or *dispensed*; the rest can be
+  collected at any pharmacy while it is valid. The patient is notified and it shows in their
+  prescriptions and access log. *Dispensed today* lists the pharmacy's day.
+- Seeded logins (password `password123`): `pharm.jamiaa@town.ehealth.iq` (Al-Jamiaa Pharmacy),
+  `pharm.shifa@town.ehealth.iq` (Al-Shifa Pharmacy).
