@@ -10,7 +10,7 @@ interface Row {
   emergency: boolean; reason: string | null; report_status: string | null;
 }
 
-const ROLE: Record<string, string> = { doctor: "Doctor", facility_admin: "Hospital staff", pharmacist: "Pharmacist", nurse: "Nurse", admin: "Ministry", patient: "Guardian" };
+const ROLE: Record<string, string> = { doctor: "Doctor", facility_admin: "Hospital staff", pharmacist: "Pharmacist", nurse: "Nurse", admin: "Ministry", patient: "Guardian", hospital_system: "Hospital system (FHIR)" };
 
 export default function AccessLogPage() {
   const [rows, setRows] = useState<Row[] | null>(null);

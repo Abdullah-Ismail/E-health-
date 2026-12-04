@@ -661,3 +661,27 @@ CREATE TABLE IF NOT EXISTS dispensations (
 );
 CREATE INDEX IF NOT EXISTS idx_dispensations_rx       ON dispensations(prescription_id);
 CREATE INDEX IF NOT EXISTS idx_dispensations_facility ON dispensations(facility_id, dispensed_at);
+
+-- ─── FHIR API clients: hospital information systems that send records in ────
+-- Each facility creates API keys in the hospital view (Integrations). Only a
+-- SHA-256 hash of the key is stored; the key is shown once.
+CREATE TABLE IF NOT EXISTS fhir_clients (
+  id           UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  facility_id  UUID NOT NULL REFERENCES facilities(id) ON DELETE CASCADE,
+  name         VARCHAR(120) NOT NULL,
+  key_prefix   VARCHAR(16) NOT NULL,
+  key_hash     TEXT NOT NULL UNIQUE,
+  scopes       TEXT[] NOT NULL DEFAULT ARRAY['read','write'],
+  created_by   UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at   TIMESTAMPTZ DEFAULT NOW(),
+  last_used_at TIMESTAMPTZ,
+  revoked_at   TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS idx_fhir_clients_facility ON fhir_clients(facility_id);
+-- Records that arrived through the API remember the client (for audit and de-duplication)
+ALTER TABLE lab_results  ADD COLUMN IF NOT EXISTS source_client_id UUID REFERENCES fhir_clients(id) ON DELETE SET NULL;
+ALTER TABLE diagnoses    ADD COLUMN IF NOT EXISTS source_client_id UUID REFERENCES fhir_clients(id) ON DELETE SET NULL;
+ALTER TABLE vaccinations ADD COLUMN IF NOT EXISTS source_client_id UUID REFERENCES fhir_clients(id) ON DELETE SET NULL;
+ALTER TABLE allergies    ADD COLUMN IF NOT EXISTS source_client_id UUID REFERENCES fhir_clients(id) ON DELETE SET NULL;
+ALTER TABLE appointments ADD COLUMN IF NOT EXISTS source_client_id UUID REFERENCES fhir_clients(id) ON DELETE SET NULL;
+ALTER TABLE appointments ADD COLUMN IF NOT EXISTS external_id VARCHAR(100);

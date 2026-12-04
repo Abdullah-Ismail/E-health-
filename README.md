@@ -304,3 +304,13 @@ A fourth view for pharmacists at `/pharmacy` (role `pharmacist`, attached to a f
   prescriptions and access log. *Dispensed today* lists the pharmacy's day.
 - Seeded logins (password `password123`): `pharm.jamiaa@town.ehealth.iq` (Al-Jamiaa Pharmacy),
   `pharm.shifa@town.ehealth.iq` (Al-Shifa Pharmacy).
+
+## FHIR API for hospital and laboratory systems
+
+Hospitals that run their own system can plug into the national record over HL7 FHIR R4 at
+`/api/fhir/r4`. In the hospital view, **Integrations** creates an API key per system (shown once,
+revocable). With it a system can find a patient by national ID, register a visit (`Encounter`),
+send lab results (LOINC), diagnoses (ICD-10), vaccinations and allergies one by one or in a
+Bundle, and read the record of patients it treats. The patient's privacy choice applies, every
+read and write is in their access log, and they are notified of new results. Details and curl
+examples: [docs/fhir.md](docs/fhir.md). Check: `node scripts/e2e/fhir.mjs`.

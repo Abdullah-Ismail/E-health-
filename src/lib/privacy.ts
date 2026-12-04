@@ -67,7 +67,7 @@ export async function getAccessLog(patientId: string, opts: { from?: string; to?
   params.push(Math.min(opts.limit ?? 300, 1000));
   const r = await query<Omit<AccessLogRow, "label">>(
     `SELECT l.id, l.action, l.created_at,
-            u.first_name || ' ' || u.last_name AS actor_name, u.role AS actor_role,
+            COALESCE(u.first_name || ' ' || u.last_name, l.metadata->>'client') AS actor_name, COALESCE(u.role, CASE WHEN l.metadata ? 'clientId' THEN 'hospital_system' END) AS actor_role,
             COALESCE(d.specialization, fs.job_title) AS actor_detail,
             COALESCE(fm.name, fd.name, ff.name, l.metadata->>'client') AS facility_name,
             (l.action = 'EMERGENCY_ACCESS' OR COALESCE(l.metadata->>'emergency', '') = 'true') AS emergency,

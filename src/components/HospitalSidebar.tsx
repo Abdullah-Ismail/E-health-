@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Hospital, LayoutDashboard, ContactRound, CalendarDays, Users, Stethoscope, LogOut, Baby } from "lucide-react";
+import { Hospital, LayoutDashboard, ContactRound, CalendarDays, Users, Stethoscope, LogOut, Baby, Plug } from "lucide-react";
 
 const nav = [
   { href: "/hospital",          icon: LayoutDashboard, label: "Overview" },
@@ -10,6 +10,7 @@ const nav = [
   { href: "/hospital/patients", icon: Users,           label: "Patients & results" },
   { href: "/hospital/family",   icon: Baby,            label: "Family links" },
   { href: "/hospital/doctors",  icon: Stethoscope,     label: "Doctors" },
+  { href: "/hospital/integrations", icon: Plug,         label: "Integrations" },
 ];
 
 const TYPE_LABEL: Record<string, string> = { hospital: "Hospital", primary_care: "Primary health care", clinic: "Clinic", lab: "Laboratory" };

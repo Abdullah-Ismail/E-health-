@@ -5,7 +5,8 @@ import { jwtVerify } from "jose";
 const PUBLIC_PAGES = ["/", "/login", "/register"];
 // Auth endpoints must stay open; the Stripe webhook authenticates via signature.
 // /api/sim/ answers 404 unless SIM_MODE=true (see src/app/api/sim/roster).
-const PUBLIC_API_PREFIXES = ["/api/auth/", "/api/billing/webhook", "/api/sim/"];
+// /api/fhir/ authenticates with a facility API key (see src/lib/fhir/server.ts).
+const PUBLIC_API_PREFIXES = ["/api/auth/", "/api/billing/webhook", "/api/sim/", "/api/fhir/"];
 
 async function verifyJwt(token: string): Promise<{ userId: string; role: string } | null> {
   try {
