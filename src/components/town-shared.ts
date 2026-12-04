@@ -12,7 +12,8 @@ export const FACILITY_COLORS: Record<string, string> = {
   primary_care: "#059669", // emerald
   clinic: "#0284c7",       // sky
   lab: "#7c3aed",          // violet
+  pharmacy: "#d97706",     // amber
 };
 export const FACILITY_TYPE_LABEL: Record<string, string> = {
-  hospital: "Hospital", primary_care: "Primary health care", clinic: "Clinic", lab: "Laboratory",
+  hospital: "Hospital", primary_care: "Primary health care", clinic: "Clinic", lab: "Laboratory", pharmacy: "Pharmacy",
 };

@@ -9,6 +9,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const u = session.user;
   // Hospital accounts have no personal health record; send them to their facility view.
   if (u.role === "facility_admin") redirect("/hospital");
+  if (u.role === "pharmacist") redirect("/pharmacy");
   const extra = await query<{ district: string | null }>("SELECT district FROM users WHERE id = $1", [u.id]);
 
   return (

@@ -463,7 +463,7 @@ CREATE INDEX IF NOT EXISTS idx_refill_requests_patient ON refill_requests(patien
 -- check-in, visit lists, recording test results (labs, imaging) that every
 -- other facility and the patient then see, and managing the facility's doctors.
 ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check;
-ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('patient','doctor','nurse','admin','facility_admin'));
+ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('patient','doctor','nurse','admin','facility_admin','pharmacist')); -- pharmacist: see Pharmacies below
 
 CREATE TABLE IF NOT EXISTS facility_staff (
   user_id     UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
@@ -629,3 +629,35 @@ ALTER TABLE vaccinations ADD COLUMN IF NOT EXISTS appointment_id UUID REFERENCES
 -- Pathology reports entered from a facility's system
 ALTER TABLE pathology_reports ADD COLUMN IF NOT EXISTS recorded_by UUID REFERENCES users(id) ON DELETE SET NULL;
 -- Who wrote a discharge summary / medical report is doctor_id (already there)
+
+-- ─── Pharmacies: dispensing e-prescriptions against the national record ─────
+ALTER TABLE facilities DROP CONSTRAINT IF EXISTS facilities_type_check;
+ALTER TABLE facilities ADD CONSTRAINT facilities_type_check CHECK (type IN ('hospital','clinic','primary_care','lab','pharmacy'));
+ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check;
+ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('patient','doctor','nurse','admin','facility_admin','pharmacist'));
+-- Pharmacists are attached to their pharmacy through facility_staff, like hospital accounts.
+
+-- Short prescription code printed on the prescription next to the QR (e-Nabız "reçete kodu")
+ALTER TABLE prescriptions ADD COLUMN IF NOT EXISTS rx_code VARCHAR(12);
+UPDATE prescriptions SET rx_code = upper(substr(md5(id::text), 1, 8)) WHERE rx_code IS NULL;
+ALTER TABLE prescriptions ALTER COLUMN rx_code SET DEFAULT upper(substr(md5(random()::text || clock_timestamp()::text), 1, 8));
+CREATE UNIQUE INDEX IF NOT EXISTS idx_prescriptions_rx_code ON prescriptions(rx_code);
+ALTER TABLE prescriptions DROP CONSTRAINT IF EXISTS prescriptions_status_check;
+ALTER TABLE prescriptions ADD CONSTRAINT prescriptions_status_check CHECK (status IN ('active','partially_dispensed','dispensed','expired','cancelled'));
+ALTER TABLE prescriptions ADD COLUMN IF NOT EXISTS dispensed_at TIMESTAMPTZ;
+
+-- One row per medicine handed over (a line can be dispensed in parts)
+CREATE TABLE IF NOT EXISTS dispensations (
+  id                          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  prescription_id             UUID NOT NULL REFERENCES prescriptions(id) ON DELETE CASCADE,
+  prescription_medication_id  UUID NOT NULL REFERENCES prescription_medications(id) ON DELETE CASCADE,
+  facility_id                 UUID REFERENCES facilities(id) ON DELETE SET NULL,
+  pharmacist_id               UUID REFERENCES users(id) ON DELETE SET NULL,
+  quantity                    SMALLINT NOT NULL CHECK (quantity > 0),
+  product                     VARCHAR(200),   -- brand / generic actually given
+  batch_number                VARCHAR(100),
+  note                        TEXT,
+  dispensed_at                TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_dispensations_rx       ON dispensations(prescription_id);
+CREATE INDEX IF NOT EXISTS idx_dispensations_facility ON dispensations(facility_id, dispensed_at);

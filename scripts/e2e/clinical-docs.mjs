@@ -72,5 +72,6 @@ await db.query(`UPDATE appointments SET encounter_type = $2 WHERE id = $1`, [vis
 await db.query(`DELETE FROM medical_reports WHERE details LIKE $1`, [`%${marker}`]);
 await db.query(`DELETE FROM vaccinations WHERE vaccine_name LIKE $1`, [`%${marker}`]);
 await db.query(`DELETE FROM pathology_reports WHERE specimen LIKE $1`, [`%${marker}`]);
+await db.query(`DELETE FROM prescriptions p USING prescription_medications pm WHERE pm.prescription_id = p.id AND pm.name = 'Bisoprolol' AND p.patient_id = $1`, [sara.id]);
 await db.end();
 done();

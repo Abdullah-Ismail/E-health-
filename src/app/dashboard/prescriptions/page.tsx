@@ -6,7 +6,7 @@ import { format } from "date-fns";
 
 interface RxMed { atc_code?: string | null; id: string; name: string; dosage: string; frequency: string; duration: string | null; quantity: number | null; instructions: string | null; }
 interface RxRow {
-  id: string; issued_at: string; valid_until: string; status: string;
+  id: string; issued_at: string; valid_until: string; status: string; rx_code?: string | null;
   pharmacy_name: string | null;
   doctor_first_name: string | null; doctor_last_name: string | null;
   medications: RxMed[];
@@ -18,6 +18,7 @@ const statusBadge = (s: string) => ({
   active: "bg-green-100 text-green-800",
   expired: "bg-red-100 text-red-700",
   dispensed: "bg-blue-100 text-blue-800",
+  partially_dispensed: "bg-amber-100 text-amber-800",
   cancelled: "bg-slate-100 text-slate-600",
 }[s] || "bg-slate-100 text-slate-600");
 
@@ -110,7 +111,7 @@ export default function PrescriptionsPage() {
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="font-semibold text-slate-900">RX-{rx.id.slice(0, 8).toUpperCase()}</span>
-                  <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${statusBadge(rx.status)}`}>{rx.status}</span>
+                  <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${statusBadge(rx.status)}`}>{rx.status.replace("_", " ")}</span>
                   {rx.pharmacy_name && <span className="text-xs text-slate-400 flex items-center gap-1"><CheckCircle className="w-3 h-3 text-green-500" /> Sent to {rx.pharmacy_name}</span>}
                 </div>
                 <div className="text-sm text-slate-500 mt-0.5">
@@ -142,7 +143,7 @@ export default function PrescriptionsPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4" onClick={() => setSelected(null)}>
           <div className="card max-w-lg w-full max-h-[85vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
-              <h3 className="font-semibold text-slate-900">RX-{selected.id.slice(0, 8).toUpperCase()}</h3>
+              <h3 className="font-semibold text-slate-900">Prescription <span className="font-mono">{selected.rx_code ?? selected.id.slice(0, 8).toUpperCase()}</span></h3>
               <button onClick={() => setSelected(null)} className="text-slate-400 hover:text-slate-600"><X className="w-5 h-5" /></button>
             </div>
             <div className="flex justify-center mb-4">
@@ -150,7 +151,7 @@ export default function PrescriptionsPage() {
                 <QRCodeSVG value={JSON.stringify({ prescriptionId: selected.id, nationalId })} size={160} />
               </div>
             </div>
-            <p className="text-center text-xs text-slate-400 mb-5">Show this code at any pharmacy to dispense</p>
+            <p className="text-center text-xs text-slate-400 mb-5">Show this QR at any pharmacy, or give them your national ID and the code <b className="font-mono text-slate-600">{selected.rx_code}</b></p>
             <div className="space-y-3">
               {selected.medications.map(m => (
                 <div key={m.id} className="rounded-xl bg-slate-50 p-3">
