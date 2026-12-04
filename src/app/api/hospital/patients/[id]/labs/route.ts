@@ -4,6 +4,7 @@ import { requireFacilityStaff, facilityHasCareRelationship } from "@/lib/facilit
 import { createNotification } from "@/lib/notifications";
 import { logAudit } from "@/lib/audit";
 import { ok, fail, parseBody } from "@/lib/api";
+import { loincCode } from "@/lib/codes";
 import { labResultsCreateSchema } from "@/lib/validation-hospital";
 
 /**
@@ -34,10 +35,10 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     const ids: string[] = [];
     for (const r of body.results) {
       const ins = await query<{ id: string }>(
-        `INSERT INTO lab_results (patient_id, test_name, value, unit, reference_range, status, tested_at, lab_name, facility_id, appointment_id, recorded_by)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id`,
+        `INSERT INTO lab_results (patient_id, test_name, value, unit, reference_range, status, tested_at, lab_name, facility_id, appointment_id, recorded_by, loinc_code)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id`,
         [params.id, r.testName, r.value, r.unit || null, r.referenceRange || null, r.status, body.testedAt, labName,
-         staff.facilityId, body.appointmentId || null, session.user.id]
+         staff.facilityId, body.appointmentId || null, session.user.id, loincCode(r.testName)]
       );
       ids.push(ins.rows[0].id);
     }

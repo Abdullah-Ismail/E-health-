@@ -20,7 +20,7 @@ export async function GET(req: NextRequest) {
       `SELECT p.*, u.first_name AS doctor_first_name, u.last_name AS doctor_last_name,
               COALESCE(json_agg(json_build_object(
                 'id', pm.id, 'name', pm.name, 'dosage', pm.dosage, 'frequency', pm.frequency,
-                'duration', pm.duration, 'quantity', pm.quantity, 'instructions', pm.instructions
+                'duration', pm.duration, 'quantity', pm.quantity, 'instructions', pm.instructions, 'atc_code', pm.atc_code
               ) ORDER BY pm.name) FILTER (WHERE pm.id IS NOT NULL), '[]') AS medications
        FROM prescriptions p
        LEFT JOIN users u ON p.doctor_id = u.id

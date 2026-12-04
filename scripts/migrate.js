@@ -12,6 +12,9 @@ async function migrate() {
   console.log("🛠  Running schema.sql…");
   await pool.query(sql);
   console.log("✅ Schema applied.");
+  const { backfillCodes } = require("./backfill-codes");
+  const coded = await backfillCodes((q, p) => pool.query(q, p));
+  if (coded.labs || coded.meds) console.log(`🏷  Coded ${coded.labs} lab results (LOINC) and ${coded.meds} medicines (ATC)`);
   await pool.end();
 }
 

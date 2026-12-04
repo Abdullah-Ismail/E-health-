@@ -901,6 +901,8 @@ async function main() {
     // backfill at the end of schema.sql), numbered in order of first visit.
     await q(require("fs").readFileSync(require("path").join(__dirname, "..", "src", "lib", "db", "schema.sql"), "utf8"));
     const files = await q(`SELECT COUNT(*)::int AS n FROM facility_patients`);
+    const coded = await require("./backfill-codes").backfillCodes(q);
+    console.log(`   ${coded.labs} lab results coded with LOINC, ${coded.meds} medicines with ATC`);
     console.log(`   ${files.rows[0].n} hospital files (medical record numbers)`);
 
     await q("COMMIT");

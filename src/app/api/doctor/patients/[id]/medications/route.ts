@@ -6,6 +6,7 @@ import { logAudit } from "@/lib/audit";
 import { createNotification } from "@/lib/notifications";
 import { doctorMedicationCreateSchema } from "@/lib/validation-doctor";
 import { ok, fail, parseBody } from "@/lib/api";
+import { atcCode } from "@/lib/codes";
 
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
   try {
@@ -18,9 +19,9 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     if (err) return err;
 
     const inserted = await query(
-      `INSERT INTO medications (patient_id, prescribed_by, name, dosage, frequency, start_date, end_date, status, notes, facility_id)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, 'active', $8, (SELECT facility_id FROM doctors WHERE user_id = $2)) RETURNING *`,
-      [params.id, session.user.id, body.name, body.dosage, body.frequency, body.startDate, body.endDate || null, body.notes || null]
+      `INSERT INTO medications (patient_id, prescribed_by, name, dosage, frequency, start_date, end_date, status, notes, facility_id, atc_code)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, 'active', $8, (SELECT facility_id FROM doctors WHERE user_id = $2), $9) RETURNING *`,
+      [params.id, session.user.id, body.name, body.dosage, body.frequency, body.startDate, body.endDate || null, body.notes || null, atcCode(body.name)]
     );
 
     await createNotification(

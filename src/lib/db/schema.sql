@@ -614,3 +614,18 @@ CREATE TABLE IF NOT EXISTS otp_codes (
   used_at     TIMESTAMPTZ
 );
 CREATE INDEX IF NOT EXISTS idx_otp_codes_user ON otp_codes(user_id, created_at);
+
+-- ─── Standard codes: LOINC for lab tests, WHO ATC for medicines ─────────────
+-- Filled automatically from the name when it matches the catalogue in
+-- src/lib/codes (scripts/backfill-codes.js does existing rows).
+ALTER TABLE lab_results              ADD COLUMN IF NOT EXISTS loinc_code VARCHAR(20);
+ALTER TABLE medications              ADD COLUMN IF NOT EXISTS atc_code   VARCHAR(10);
+ALTER TABLE prescription_medications ADD COLUMN IF NOT EXISTS atc_code   VARCHAR(10);
+CREATE INDEX IF NOT EXISTS idx_lab_results_loinc ON lab_results(patient_id, loinc_code);
+
+-- Vaccinations recorded by a clinician: who entered them, and the appointment
+ALTER TABLE vaccinations ADD COLUMN IF NOT EXISTS recorded_by UUID REFERENCES users(id) ON DELETE SET NULL;
+ALTER TABLE vaccinations ADD COLUMN IF NOT EXISTS appointment_id UUID REFERENCES appointments(id) ON DELETE SET NULL;
+-- Pathology reports entered from a facility's system
+ALTER TABLE pathology_reports ADD COLUMN IF NOT EXISTS recorded_by UUID REFERENCES users(id) ON DELETE SET NULL;
+-- Who wrote a discharge summary / medical report is doctor_id (already there)

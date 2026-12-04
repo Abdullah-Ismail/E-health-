@@ -1,6 +1,9 @@
 "use client";
 import { useEffect, useState } from "react";
 import EmergencyAccessGate from "@/components/EmergencyAccessGate";
+import { DRUGS } from "@/lib/codes";
+import ClinicalDocForms from "@/components/ClinicalDocForms";
+import ChartDocuments from "@/components/ChartDocuments";
 import { useParams, useSearchParams } from "next/navigation";
 import { format } from "date-fns";
 import {
@@ -12,7 +15,7 @@ import Link from "next/link";
 interface Chart {
   patient: { id: string; first_name: string; last_name: string; gender: string; date_of_birth: string; blood_type: string; phone: string; email: string; age: number; national_id?: string; district?: string | null };
   diagnoses: any[]; medications: any[]; allergies: any[]; labResults: any[]; vaccinations: any[]; vitals: any[];
-  visits: any[]; viewerFacilityId: string | null; emergencyAccess?: boolean;
+  visits: any[]; viewerFacilityId: string | null; emergencyAccess?: boolean; documents?: any[];
 }
 
 const FACILITY_STYLE: Record<string, string> = {
@@ -317,7 +320,7 @@ export default function PatientChartPage() {
         {showMedForm && (
           <form onSubmit={submitMedication} className="mb-4 rounded-xl bg-slate-50 p-4 space-y-3">
             <div className="grid grid-cols-2 gap-3">
-              <input required placeholder="Medication name" value={med.name}
+              <input required placeholder="Medication name" list="atc-drugs" value={med.name}
                 onChange={e => setMed(m => ({ ...m, name: e.target.value }))}
                 className="rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-blue-400" />
               <input required placeholder="Dosage (e.g. 500mg)" value={med.dosage}
@@ -344,7 +347,7 @@ export default function PatientChartPage() {
             {chart.medications.map((m: any) => (
               <div key={m.id} className="flex items-center justify-between border-b border-slate-50 pb-2 last:border-0">
                 <div>
-                  <span className="font-medium text-slate-900 text-sm">{m.name} {m.dosage}</span>
+                  <span className="font-medium text-slate-900 text-sm">{m.name} {m.dosage}{m.atc_code && <span className="ms-1.5 font-mono text-[10px] font-normal text-slate-400">ATC {m.atc_code}</span>}</span>
                   <div className="text-xs text-slate-400 flex flex-wrap items-center gap-1.5 mt-0.5">
                     {m.frequency} · since {format(new Date(m.start_date), "d MMM yyyy")}
                     {m.doctor_first_name && <span>· Dr. {m.doctor_first_name} {m.doctor_last_name}</span>}
@@ -373,7 +376,7 @@ export default function PatientChartPage() {
             {rxMeds.map((m, i) => (
               <div key={i} className="rounded-xl bg-slate-50 p-3 space-y-2">
                 <div className="grid grid-cols-2 gap-2">
-                  <input required placeholder="Medication name" value={m.name}
+                  <input required placeholder="Medication name" list="atc-drugs" value={m.name}
                     onChange={e => setRxMeds(arr => arr.map((x, j) => j === i ? { ...x, name: e.target.value } : x))}
                     className="rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-blue-400" />
                   <input required placeholder="Dosage" value={m.dosage}
@@ -441,7 +444,7 @@ export default function PatientChartPage() {
               {chart.labResults.slice(0, 8).map((l: any) => (
                 <div key={l.id} className="text-sm">
                   <div className="flex justify-between">
-                    <span className="text-slate-700">{l.test_name}</span>
+                    <span className="text-slate-700">{l.test_name}{l.loinc_code && <span className="ms-1.5 font-mono text-[10px] text-slate-400">{l.loinc_code}</span>}</span>
                     <span className={["high", "low", "critical"].includes(l.status) ? "text-amber-700 font-medium" : "text-slate-500"}>{l.value} {l.unit}</span>
                   </div>
                   <div className="text-[11px] text-slate-400">{format(new Date(l.tested_at), "d MMM yyyy")}{(l.facility_name || l.lab_name) ? ` · ${l.facility_name || l.lab_name}` : ""}</div>
@@ -467,6 +470,9 @@ export default function PatientChartPage() {
           )}
         </div>
       </div>
+      <ChartDocuments documents={chart.documents ?? []} />
+      <ClinicalDocForms patientId={id as string} visits={chart.visits} viewerFacilityId={chart.viewerFacilityId} onSaved={load} />
+      <datalist id="atc-drugs">{DRUGS.map(d => <option key={d.code + d.name} value={d.name}>ATC {d.code}</option>)}</datalist>
     </div>
   );
 }

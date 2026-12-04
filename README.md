@@ -268,3 +268,23 @@ Parents and legal guardians see and manage their children's records until the ch
   the login screen in a yellow box and printed in the server log; never in production),
   `twilio`, or `http` for any SMS gateway such as an Iraqi operator or aggregator.
 - Sara's mobile in the town seed is `07801110001`.
+
+## Writing clinical documents, and standard codes (LOINC, ATC)
+
+- **Doctor chart → Write a clinical document** (`src/components/ClinicalDocForms.tsx`):
+  - *Discharge summary (epicrisis)* for a visit at the doctor's hospital; the visit becomes an
+    admission. The patient and their family doctor are notified.
+  - *Medical report*: sick leave (dates, day count), fitness certificate, driving licence,
+    disability. Numbered per facility and year (`MR-RAF-GTH-2026-000001`).
+  - *Vaccination*: goes onto the patient's vaccine card and certificate.
+- **Hospital view → Add pathology report** (specimen, gross, microscopic, diagnosis), numbered
+  `PATH-…`. A public laboratory account can enter reports for specimens from any facility.
+- Doctor and hospital charts now list **clinical documents** (discharge summaries, pathology,
+  medical reports) from every facility.
+- **LOINC for lab tests, WHO ATC for medicines** (`src/lib/codes`): new lab results,
+  medications and prescription lines are coded from their name when it matches the catalogue
+  (about 50 common tests, 75 common medicines). The lab form suggests catalogue tests and fills
+  unit and reference range. Codes show in the patient's tests and prescriptions and on the doctor
+  chart. `npm run db:migrate` (and both seeds) code existing rows (`scripts/backfill-codes.js`).
+  The catalogues are a starting point: check them against the official LOINC and WHO ATC releases
+  and the ministry's lists before production.

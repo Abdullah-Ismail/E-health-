@@ -8,7 +8,7 @@ import { query } from "@/lib/db";
  * Returns null when the patient does not exist.
  */
 export async function getPatientChart(patientId: string) {
-  const [patient, diagnoses, medications, allergies, labResults, vaccinations, vitals, visits, imaging] = await Promise.all([
+  const [patient, diagnoses, medications, allergies, labResults, vaccinations, vitals, visits, imaging, documents] = await Promise.all([
     query(
       `SELECT id, first_name, last_name, gender, date_of_birth, blood_type, phone, email, national_id, district,
               EXTRACT(YEAR FROM AGE(date_of_birth))::int AS age
@@ -76,6 +76,25 @@ export async function getPatientChart(patientId: string) {
        WHERE x.patient_id = $1 ORDER BY x.performed_at DESC LIMIT 30`,
       [patientId]
     ),
+    // Clinical documents: discharge summaries, pathology and medical reports, newest first
+    query(
+      `SELECT * FROM (
+         SELECT 'discharge' AS kind, ds.id, ds.discharged_at AS at, ds.final_diagnosis AS title,
+                concat_ws(E'\n\n', 'Reason for admission: ' || ds.admission_reason, 'Hospital course: ' || ds.hospital_course, 'Procedures: ' || ds.procedures,
+                          'Medications on discharge: ' || ds.discharge_medications, 'Follow-up: ' || ds.follow_up, 'Condition at discharge: ' || ds.condition_at_discharge) AS body,
+                f.name AS facility_name, u.first_name || ' ' || u.last_name AS author
+         FROM discharge_summaries ds LEFT JOIN facilities f ON f.id = ds.facility_id LEFT JOIN users u ON u.id = ds.doctor_id WHERE ds.patient_id = $1
+         UNION ALL
+         SELECT 'pathology', p.id, COALESCE(p.reported_at, p.collected_at), p.specimen || ': ' || p.diagnosis,
+                concat_ws(E'\n\n', 'Procedure: ' || p.procedure, 'Gross: ' || p.gross, 'Microscopic: ' || p.microscopic, 'Diagnosis: ' || p.diagnosis),
+                f.name, p.pathologist
+         FROM pathology_reports p LEFT JOIN facilities f ON f.id = p.facility_id WHERE p.patient_id = $1
+         UNION ALL
+         SELECT 'report', m.id, m.issued_at, m.title || COALESCE(' (' || m.report_number || ')', ''), m.details, f.name, u.first_name || ' ' || u.last_name
+         FROM medical_reports m LEFT JOIN facilities f ON f.id = m.facility_id LEFT JOIN users u ON u.id = m.doctor_id WHERE m.patient_id = $1
+       ) d ORDER BY at DESC LIMIT 40`,
+      [patientId]
+    ),
   ]);
 
   if (!patient.rows[0]) return null;
@@ -89,5 +108,6 @@ export async function getPatientChart(patientId: string) {
     vitals: vitals.rows,
     visits: visits.rows,
     imaging: imaging.rows,
+    documents: documents.rows,
   };
 }

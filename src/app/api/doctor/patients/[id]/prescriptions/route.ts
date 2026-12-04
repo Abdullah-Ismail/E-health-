@@ -6,6 +6,7 @@ import { logAudit } from "@/lib/audit";
 import { createNotification } from "@/lib/notifications";
 import { prescriptionIssueSchema } from "@/lib/validation-doctor";
 import { ok, fail, parseBody } from "@/lib/api";
+import { atcCode } from "@/lib/codes";
 
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
   const client = await getClient();
@@ -24,17 +25,17 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     validUntil.setDate(validUntil.getDate() + (body.validDays ?? 30));
 
     const rx = await client.query(
-      `INSERT INTO prescriptions (patient_id, doctor_id, appointment_id, valid_until, status)
-       VALUES ($1, $2, $3, $4, 'active') RETURNING *`,
+      `INSERT INTO prescriptions (patient_id, doctor_id, appointment_id, valid_until, status, facility_id)
+       VALUES ($1, $2, $3, $4, 'active', (SELECT facility_id FROM doctors WHERE user_id = $2)) RETURNING *`,
       [params.id, session.user.id, body.appointmentId || null, validUntil.toISOString().slice(0, 10)]
     );
     const prescriptionId = rx.rows[0].id;
 
     for (const med of body.medications) {
       await client.query(
-        `INSERT INTO prescription_medications (prescription_id, name, dosage, frequency, duration, quantity, instructions)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-        [prescriptionId, med.name, med.dosage, med.frequency, med.duration || null, med.quantity || null, med.instructions || null]
+        `INSERT INTO prescription_medications (prescription_id, name, dosage, frequency, duration, quantity, instructions, atc_code)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+        [prescriptionId, med.name, med.dosage, med.frequency, med.duration || null, med.quantity || null, med.instructions || null, atcCode(med.name)]
       );
     }
 
