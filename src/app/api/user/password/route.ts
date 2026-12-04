@@ -9,6 +9,7 @@ export async function POST(req: NextRequest) {
   try {
     const session = await getSession();
     if (!session) return fail("Unauthorized", 401);
+    if (session.actingAs) return fail("Switch back to your own record to change your password", 403);
 
     const [body, err] = await parseBody(req, passwordChangeSchema);
     if (err) return err;

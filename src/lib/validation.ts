@@ -23,9 +23,20 @@ export const registerSchema = z.object({
 });
 
 export const loginSchema = z.object({
-  email: z.string().trim().toLowerCase().email("Invalid email"),
+  // Email address or the 12-digit national ID
+  email: z.string().trim().toLowerCase().refine((v) => /^\d{12}$/.test(v) || z.string().email().safeParse(v).success, "Enter your email or 12-digit national ID"),
   password: z.string().min(1, "Password required").max(128),
   rememberMe: z.boolean().optional().default(false),
+});
+
+export const otpRequestSchema = z.object({
+  // National ID (12 digits) or mobile number (07xx… or +9647xx…)
+  identifier: z.string().trim().min(6).max(20),
+  rememberMe: z.boolean().optional().default(false),
+});
+export const otpVerifySchema = z.object({
+  otpId: z.string().uuid(),
+  code: z.string().trim().regex(/^\d{6}$/, "The code is 6 digits"),
 });
 
 // ─── Profile ──────────────────────────────────────────────────────────────────

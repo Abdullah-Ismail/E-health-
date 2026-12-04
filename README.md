@@ -240,3 +240,31 @@ With the dev server running and the seeds loaded (`npm run db:seed && npm run db
 npm run test:e2e            # every check in scripts/e2e
 npm run test:e2e privacy    # only files whose name contains "privacy"
 ```
+
+## Family accounts
+
+Parents and legal guardians see and manage their children's records until the child turns 18
+(e-Nabız "family" accounts). `src/lib/family.ts`, table `guardian_links`.
+
+- **Patient portal → Family** (`/dashboard/family`): *Add a child* with the child's national ID
+  and date of birth (both must match). The request waits until a registration desk confirms it.
+- **Hospital view → Family links** (`/hospital/family`): the desk finds the request by the
+  parent's or child's national ID, ticks "I checked both national cards (or the guardianship
+  order)" and confirms or declines. The parent is notified.
+- **Open record** switches the whole patient portal to the child (cookie `ehealth_profile`,
+  resolved in `getSession()`, which then returns the child as `user` plus `actingAs`). A banner
+  says whose record it is, with *Back to my record*. Each switch goes into the child's access log.
+  Password and two-step settings can't be changed while viewing a child.
+- Seed: household children are linked to their parents (one mother's request left waiting for the
+  desk). Sara has a son, **Yusuf (7)**, with vaccinations and an asthma ER visit at the children's hospital.
+
+## Sign in with an SMS code, two-step sign-in, national ID
+
+- Login page tabs: **Password** (email *or* 12-digit national ID) and **SMS code** (national ID
+  or Iraqi mobile `07…`). A 6-digit code, 5 minutes, 5 tries, one new code a minute; only an
+  HMAC of the code is stored (`otp_codes`, `src/lib/otp.ts`).
+- **Two-step sign-in** (Settings): password, then a code to the phone on file.
+- SMS provider (`src/lib/sms.ts`, `SMS_PROVIDER`): `console` for development (the code is shown on
+  the login screen in a yellow box and printed in the server log; never in production),
+  `twilio`, or `http` for any SMS gateway such as an Iraqi operator or aggregator.
+- Sara's mobile in the town seed is `07801110001`.
