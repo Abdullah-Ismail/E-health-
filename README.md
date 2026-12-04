@@ -169,3 +169,31 @@ from, so a patient's history follows them from clinic to hospital and back.
 - Access rule (`src/lib/doctor.ts`): a doctor can open a chart if they share an appointment
   with the patient **or** the patient has a visit at the doctor's facility. Once open, the
   chart shows the whole record from every facility.
+
+## Hospital view (facility system accounts)
+
+A third portal next to the patient portal and the doctor dashboard: the hospital's own
+system view at `/hospital`, for accounts with role `facility_admin` (table `facility_staff`
+ties each account to one facility).
+
+- **Overview**: today's visits, check-ins and emergencies; visits, patients, admissions and
+  results recorded over 30 days / 90 days / 12 months; visits chart by encounter type;
+  departments; top diagnoses; how many patients arrived with records from other facilities.
+- **Front desk check-in** by national ID. Walk-ins are assigned to a doctor at the hospital,
+  who is notified. Checking in is what opens the patient's record to the hospital.
+- **Visits**: everyone booked or checked in on any day.
+- **Patients & results**: the patient's whole national record (every facility, tagged), and
+  forms to **record lab results and imaging reports**. Saved results carry the hospital as
+  their source, show up in the patient's portal (with a notification) and at every other
+  facility that treats the patient.
+- **Doctors**: workload per doctor, add a doctor (creates their login with a one-time
+  temporary password), activate / deactivate.
+- Access rule (`src/lib/facility.ts`): the same care-relationship rule as for doctors. The
+  patient must have a visit at the facility (or a family physician there); a national-ID
+  lookup alone shows identity only. Every lookup, chart view and recorded result is audited.
+- Seeded logins (`npm run db:seed-town`, password `password123`):
+  `admin.gth@town.ehealth.iq` (Al-Rafidain General Teaching Hospital),
+  `admin.mch@town.ehealth.iq` (Ibn Sina Maternity & Children),
+  `admin.shf@town.ehealth.iq` (Al-Shifa Private Hospital).
+- Run `npm run db:migrate` (or `db:seed-town`, which applies the schema) once to add the
+  new role, table and columns to an existing database.

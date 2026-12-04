@@ -113,6 +113,14 @@ const TOWN_DOCTORS = [
   ["Dalia", "Al-Hakim", "female", "Dermatology", "RAF-CLN-NOR"],
 ];
 
+// ─── Hospital (facility) system accounts ─────────────────────────────────────
+// One facility_admin login per hospital. They open the hospital view at /hospital.
+const FACILITY_ADMINS = [
+  ["RAF-GTH", "admin.gth", "Wissam", "Al-Karbalai", "male", "Hospital administrator"],
+  ["RAF-MCH", "admin.mch", "Sundus", "Al-Hilli", "female", "Hospital administrator"],
+  ["RAF-SHF", "admin.shf", "Laith", "Al-Asadi", "male", "Hospital manager"],
+];
+
 // ─── Residents ───────────────────────────────────────────────────────────────
 const MALE = ["Mohammed", "Ali", "Hussein", "Hassan", "Ahmed", "Omar", "Abbas", "Mustafa", "Haider", "Karrar", "Sajjad", "Murtadha", "Yousif", "Ibrahim", "Kadhim", "Jabbar", "Saad", "Qasim", "Muntadhar", "Ammar", "Zaid", "Bilal", "Hamza", "Taha"];
 const FEMALE = ["Fatima", "Zainab", "Maryam", "Noor", "Huda", "Sara", "Aya", "Rusul", "Ruqaya", "Zahraa", "Hawraa", "Shahad", "Duaa", "Ban", "Iman", "Israa", "Amal", "Suha", "Layla", "Hiba", "Tabarak", "Fadak", "Basma", "Wafaa"];
@@ -219,6 +227,21 @@ async function main() {
       return pool.length ? pick(pool) : pick(doctors.filter((d) => d.facility === code));
     };
     console.log(`   ${doctors.length} doctors`);
+
+    // ── 3b. Hospital system accounts (no randomness: keeps the town identical)
+    const facilityAdmins = [];
+    for (const [idx, [code, local, first, last, gender, title]] of FACILITY_ADMINS.entries()) {
+      const email = `${local}@${DOMAIN}`;
+      const u = await q(
+        `INSERT INTO users (national_id, email, phone, password_hash, first_name, last_name, date_of_birth, gender, role, is_verified, district)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'facility_admin',TRUE,$9) RETURNING id`,
+        [`18${String(80000000 + idx + 1).padStart(10, "0")}`, email, `+964770800${String(idx + 1).padStart(4, "0")}`, hash, first, last,
+         `198${idx}-0${idx + 3}-1${idx}`, gender, fac[code].district]
+      );
+      await q(`INSERT INTO facility_staff (user_id, facility_id, job_title) VALUES ($1,$2,$3)`, [u.rows[0].id, fac[code].id, title]);
+      facilityAdmins.push({ email, facility: fac[code].name });
+    }
+    console.log(`   ${facilityAdmins.length} hospital system accounts`);
 
     // ── 4. Visit helper: one appointment + its records, all stamped with the facility
     const takenSlots = new Set();
@@ -754,6 +777,8 @@ async function main() {
     console.log(`   ${cross.rows[0].n} patients have records from 2+ facilities`);
     console.log("\n   Doctor logins (password123):");
     for (const d of doctors) console.log(`   · ${(d.email || "(demo) " + d.name).padEnd(44)} ${d.spec.padEnd(24)} ${fac[d.facility].name}`);
+    console.log("\n   Hospital system logins (password123) → /hospital:");
+    for (const a of facilityAdmins) console.log(`   · ${a.email.padEnd(44)} ${a.facility}`);
     const sample = residents.find((r) => r.conditions.has("dm") && r.conditions.has("htn")) || residents[0];
     const sampleEmail = (await pool.query(`SELECT email FROM users WHERE id = $1`, [sample.id])).rows[0].email;
     console.log(`\n   Sample resident with a cross-facility history: ${sampleEmail} (password123)`);
