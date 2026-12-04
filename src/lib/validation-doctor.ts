@@ -83,3 +83,8 @@ export const refillDecisionSchema = z
     message: "extendDays only applies to approvals",
     path: ["extendDays"],
   });
+
+// ─── Emergency (break-glass) access ─────────────────────────────────────────
+export const emergencyAccessSchema = z.object({
+  reason: z.string().trim().min(10, "Describe the emergency (at least 10 characters)").max(500),
+});

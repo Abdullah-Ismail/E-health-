@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
+import EmergencyAccessGate from "@/components/EmergencyAccessGate";
 import { useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { format } from "date-fns";
@@ -62,6 +63,7 @@ export default function HospitalPatientPage() {
   const checkedIn = useSearchParams().get("checkedIn");
   const [chart, setChart] = useState<Chart | null>(null);
   const [error, setError] = useState("");
+  const [restricted, setRestricted] = useState<{ message: string; canUse: boolean } | null>(null);
   const [notice, setNotice] = useState("");
 
   const [form, setForm] = useState<"" | "lab" | "imaging">("");
@@ -74,7 +76,12 @@ export default function HospitalPatientPage() {
   const load = useCallback(() => {
     fetch(`/api/hospital/patients/${id}`).then(r => r.json())
       .then(d => {
-        if (!d.success) { setError(d.error || "Failed to load"); return; }
+        if (!d.success) {
+          if (d.reason === "patient_choice" || d.reason === "blocked") setRestricted({ message: d.error, canUse: !!d.canUseEmergencyAccess });
+          else setError(d.error || "Failed to load");
+          return;
+        }
+        setRestricted(null);
         setChart(d.data);
         setVisitId(v => v || d.data.visitsHere[0]?.id || "");
       })
@@ -106,6 +113,13 @@ export default function HospitalPatientPage() {
     load();
   }
 
+  if (restricted) return (
+    <div className="p-8 max-w-xl space-y-4">
+      <Link href="/hospital/patients" className="text-sm text-slate-500 hover:text-indigo-700 flex items-center gap-1"><ChevronLeft className="w-4 h-4" /> Patients</Link>
+      <EmergencyAccessGate endpoint={`/api/hospital/patients/${id}/emergency-access`} allowed={restricted.canUse}
+        message={restricted.canUse ? restricted.message : `${restricted.message.split(". In an emergency")[0]}.`} onGranted={load} />
+    </div>
+  );
   if (error) return (
     <div className="p-8 max-w-xl">
       <Link href="/hospital/patients" className="text-sm text-slate-500 hover:text-indigo-700 flex items-center gap-1 mb-4"><ChevronLeft className="w-4 h-4" /> Patients</Link>

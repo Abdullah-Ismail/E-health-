@@ -31,9 +31,9 @@ export async function POST(req: NextRequest) {
       if (!patient) return fail("Patient not found", 404);
       const [bookings, hasAccess] = await Promise.all([
         todaysBookingsAt(patient.id, staff.facilityId),
-        facilityCanAccessPatient(staff.facilityId, patient.id),
+        facilityCanAccessPatient(staff.facilityId, patient.id, session.user.id),
       ]);
-      await logAudit(session.user.id, "DESK_OPEN_IDENTITY", "users", patient.id, req, { facilityId: staff.facilityId });
+      await logAudit(session.user.id, "DESK_OPEN_IDENTITY", "users", patient.id, req, { facilityId: staff.facilityId, patientId: patient.id });
       return ok({ patient, hasAccess, bookings: bookingsForDisplay(bookings) });
     }
 
@@ -42,6 +42,7 @@ export async function POST(req: NextRequest) {
 
     await logAudit(session.user.id, "DESK_SEARCH", "users", result.matches.length === 1 ? result.matches[0].id : null, req, {
       facilityId: staff.facilityId, kind: result.kind, found: result.matches.length,
+      ...(result.matches.length === 1 ? { patientId: result.matches[0].id } : {}),
       // Never store what was typed in full: last 4 of an ID, or the word count of a name
       ...(result.kind === "national_id" ? { idLast4: body.q.replace(/\D/g, "").slice(-4) } : {}),
       ...(result.kind === "name" ? { nameWords: body.q.trim().split(/\s+/).length } : {}),
@@ -52,7 +53,7 @@ export async function POST(req: NextRequest) {
       const patient = result.matches[0];
       const [bookings, hasAccess] = await Promise.all([
         todaysBookingsAt(patient.id, staff.facilityId),
-        facilityCanAccessPatient(staff.facilityId, patient.id),
+        facilityCanAccessPatient(staff.facilityId, patient.id, session.user.id),
       ]);
       return ok({ kind: result.kind, matches: result.matches, patient, hasAccess, bookings: bookingsForDisplay(bookings) });
     }

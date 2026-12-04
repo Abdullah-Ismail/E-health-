@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
 
     const patient = await lookupPatientIdentity(body.nationalId);
     await logAudit(session.user.id, "LOOKUP_NATIONAL_ID", "users", patient?.id ?? null, req, {
-      found: !!patient, facilityId: profile.facilityId, idLast4: body.nationalId.slice(-4),
+      found: !!patient, facilityId: profile.facilityId, ...(patient ? { patientId: patient.id } : {}), idLast4: body.nationalId.slice(-4),
     });
     if (!patient) return fail("No patient is registered with this national ID", 404);
 

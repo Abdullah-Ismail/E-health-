@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { query } from "@/lib/db";
-import { requireFacilityStaff, facilityCanAccessPatient } from "@/lib/facility";
+import { requireFacilityStaff, facilityHasCareRelationship } from "@/lib/facility";
 import { createNotification } from "@/lib/notifications";
 import { logAudit } from "@/lib/audit";
 import { ok, fail, parseBody } from "@/lib/api";
@@ -16,7 +16,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     const [session, staff, deny] = await requireFacilityStaff();
     if (deny) return deny;
     if (!/^[0-9a-f-]{36}$/i.test(params.id)) return fail("Patient not found", 404);
-    if (!(await facilityCanAccessPatient(staff.facilityId, params.id))) return fail("This patient has no visit at your facility", 403);
+    if (!(await facilityHasCareRelationship(staff.facilityId, params.id))) return fail("This patient has no visit at your facility", 403);
 
     const [body, err] = await parseBody(req, labResultsCreateSchema);
     if (err) return err;

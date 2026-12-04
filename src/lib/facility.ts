@@ -3,6 +3,7 @@ import { getSession } from "@/lib/auth";
 import { fail } from "@/lib/api";
 import type { AuthSession } from "@/types";
 import type { NextResponse } from "next/server";
+import { decideFacilityAccess, type AccessDecision } from "@/lib/consent";
 
 export interface FacilityStaffProfile {
   facilityId: string;
@@ -57,23 +58,49 @@ export async function requireFacilityStaff(): Promise<
 }
 
 /**
- * May this facility open a patient's shared national record?
+ * Does this facility have a care relationship with the patient?
  *
- * Same care-relationship rule as for doctors (see doctorCanAccessPatient):
- * the patient has a visit (past, upcoming, or a check-in today) at this
+ * The patient has a visit (past, upcoming, or a check-in today) at this
  * facility, or is registered with a family physician who works here. A
  * national-ID lookup alone reveals identity only; checking the patient in
- * creates the visit that opens the record. Every chart view is audited.
+ * creates the visit that opens the record.
+ *
+ * Used on its own for WRITING results (a lab adding a result does not need to
+ * read the record). Reading the record goes through facilityCanAccessPatient,
+ * which also applies the patient's privacy choice.
  */
-export async function facilityCanAccessPatient(facilityId: string, patientId: string): Promise<boolean> {
-  const r = await query(
-    `SELECT 1 WHERE
+export async function facilityCareRelationship(facilityId: string, patientId: string) {
+  const r = await query<{ has_visit: boolean; visit_today: boolean }>(
+    `SELECT
+       (EXISTS (SELECT 1 FROM appointments a
+                LEFT JOIN doctors d ON d.id = a.doctor_id
+                WHERE a.patient_id = $2 AND COALESCE(a.facility_id, d.facility_id) = $1)
+        OR EXISTS (SELECT 1 FROM users u JOIN doctors fd ON fd.id = u.family_doctor_id
+                   WHERE u.id = $2 AND fd.facility_id = $1)) AS has_visit,
        EXISTS (SELECT 1 FROM appointments a
                LEFT JOIN doctors d ON d.id = a.doctor_id
-               WHERE a.patient_id = $2 AND COALESCE(a.facility_id, d.facility_id) = $1)
-       OR EXISTS (SELECT 1 FROM users u JOIN doctors fd ON fd.id = u.family_doctor_id
-                  WHERE u.id = $2 AND fd.facility_id = $1)`,
+               WHERE a.patient_id = $2 AND COALESCE(a.facility_id, d.facility_id) = $1 AND a.status != 'cancelled'
+                 AND (a.checked_in_at > NOW() - INTERVAL '24 hours'
+                      OR a.scheduled_at BETWEEN NOW() - INTERVAL '24 hours' AND NOW() + INTERVAL '24 hours')) AS visit_today`,
     [facilityId, patientId]
   );
-  return r.rows.length > 0;
+  return { hasVisit: !!r.rows[0]?.has_visit, visitToday: !!r.rows[0]?.visit_today };
+}
+
+export async function facilityHasCareRelationship(facilityId: string, patientId: string): Promise<boolean> {
+  return (await facilityCareRelationship(facilityId, patientId)).hasVisit;
+}
+
+export async function facilityAccessDecision(facilityId: string, staffUserId: string, patientId: string): Promise<AccessDecision> {
+  return decideFacilityAccess(staffUserId, patientId, await facilityCareRelationship(facilityId, patientId));
+}
+
+/**
+ * May this facility account open (read) a patient's shared national record?
+ * Care relationship (above) plus the patient's privacy choice
+ * (lib/consent.ts), or emergency access this staff member opened. Every chart
+ * view is audited and shown to the patient in their access log.
+ */
+export async function facilityCanAccessPatient(facilityId: string, patientId: string, staffUserId: string): Promise<boolean> {
+  return (await facilityAccessDecision(facilityId, staffUserId, patientId)).allowed;
 }

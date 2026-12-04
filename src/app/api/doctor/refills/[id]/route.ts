@@ -90,7 +90,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
       { refillRequestId: refill.id, medicationId: refill.medication_id, decision: body.decision }
     );
 
-    await logAudit(session.user.id, approve ? "APPROVE_REFILL" : "REJECT_REFILL", "refill_requests", refill.id, req);
+    await logAudit(session.user.id, approve ? "APPROVE_REFILL" : "REJECT_REFILL", "refill_requests", refill.id, req, { patientId: refill.patient_id });
     return ok(updated.rows[0], { message: approve ? "Refill approved" : "Refill rejected" });
   } catch (err) {
     console.error("Doctor refill PATCH error:", err);

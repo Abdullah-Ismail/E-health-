@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import {
   Heart, Home, ClipboardList, Pill, FileBadge, HeartPulse, FlaskConical, ScanLine, Microscope, FileText, Syringe, ShieldCheck,
   Calendar, Stethoscope, Video, MessageSquare, MessageCircle, Map, CreditCard, Bell, Settings, LogOut, PanelLeftClose, PanelLeftOpen,
-  Activity, X, type LucideIcon,
+  Activity, X, Lock, History, type LucideIcon,
 } from "lucide-react";
 
 interface NavItem { href: string; icon: LucideIcon; label: string; badge?: "messages" | "notifications" }
@@ -26,6 +26,13 @@ const sections: { title?: string; items: NavItem[] }[] = [
       { href: "/dashboard/vaccinations",  icon: Syringe,       label: "Vaccinations" },
       { href: "/dashboard/screening",     icon: ShieldCheck,   label: "Screening" },
       { href: "/dashboard/records",       icon: Activity,      label: "Vitals & allergies" },
+    ],
+  },
+  {
+    title: "Privacy",
+    items: [
+      { href: "/dashboard/privacy",       icon: Lock,          label: "Who can see my record" },
+      { href: "/dashboard/access-log",    icon: History,       label: "Who opened my record" },
     ],
   },
   {

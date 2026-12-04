@@ -31,7 +31,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       { medicationId: inserted.rows[0].id }
     );
 
-    await logAudit(session.user.id, "ADD_MEDICATION", "medications", inserted.rows[0].id as string, req);
+    await logAudit(session.user.id, "ADD_MEDICATION", "medications", inserted.rows[0].id as string, req, { patientId: params.id });
     return ok(inserted.rows[0], { status: 201 });
   } catch (err) {
     console.error("Doctor add medication error:", err);

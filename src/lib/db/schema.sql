@@ -523,3 +523,58 @@ WHERE NOT EXISTS (SELECT 1 FROM facility_patients fp WHERE fp.facility_id = fv.f
 
 UPDATE facilities f SET mrn_seq = GREATEST(f.mrn_seq, COALESCE(
   (SELECT MAX(substring(fp.mrn from '(\d+)$')::int) FROM facility_patients fp WHERE fp.facility_id = f.id), 0));
+
+-- ─── Patient control over the record (e-Nabız style privacy) ────────────────
+-- record_sharing: who may open the patient's record.
+--   all_care  : family doctor, any doctor who has treated them, and the care
+--               team at facilities where they have a visit (the default; the
+--               rule the app has always used)
+--   treating  : family doctor and doctors who have examined them; hospital
+--               staff only while the patient has a visit there today
+--   family    : family doctor only
+--   none      : nobody; only emergency (break-glass) access
+ALTER TABLE users ADD COLUMN IF NOT EXISTS record_sharing VARCHAR(20) NOT NULL DEFAULT 'all_care';
+ALTER TABLE users DROP CONSTRAINT IF EXISTS users_record_sharing_check;
+ALTER TABLE users ADD CONSTRAINT users_record_sharing_check CHECK (record_sharing IN ('all_care','treating','family','none'));
+
+-- Doctors the patient has blocked from their record (wins over every rule except emergency access)
+CREATE TABLE IF NOT EXISTS record_blocks (
+  patient_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  doctor_id  UUID NOT NULL REFERENCES doctors(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  PRIMARY KEY (patient_id, doctor_id)
+);
+
+-- Emergency (break-glass) access: a clinician opens a record the patient has
+-- restricted, gives a reason, and the patient is told. Lasts a few hours.
+CREATE TABLE IF NOT EXISTS emergency_access (
+  id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  patient_id  UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  user_id     UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  facility_id UUID REFERENCES facilities(id) ON DELETE SET NULL,
+  reason      TEXT NOT NULL,
+  created_at  TIMESTAMPTZ DEFAULT NOW(),
+  expires_at  TIMESTAMPTZ NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_emergency_access_patient ON emergency_access(patient_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_emergency_access_user    ON emergency_access(user_id, patient_id, expires_at);
+
+-- Access log the patient can see: which patient a log entry is about
+ALTER TABLE audit_logs ADD COLUMN IF NOT EXISTS patient_id UUID REFERENCES users(id) ON DELETE CASCADE;
+CREATE INDEX IF NOT EXISTS idx_audit_logs_patient ON audit_logs(patient_id, created_at);
+UPDATE audit_logs SET patient_id = resource_id
+ WHERE patient_id IS NULL AND resource = 'patients' AND resource_id IN (SELECT id FROM users);
+UPDATE audit_logs SET patient_id = (metadata->>'patientId')::uuid
+ WHERE patient_id IS NULL AND metadata ? 'patientId' AND (metadata->>'patientId') ~ '^[0-9a-f-]{36}$'
+   AND (metadata->>'patientId')::uuid IN (SELECT id FROM users);
+
+-- "This wasn't me / I don't know this person": the patient reports an access
+CREATE TABLE IF NOT EXISTS access_reports (
+  id           UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  patient_id   UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  audit_log_id UUID NOT NULL REFERENCES audit_logs(id) ON DELETE CASCADE,
+  reason       TEXT NOT NULL,
+  status       VARCHAR(20) NOT NULL DEFAULT 'received' CHECK (status IN ('received','reviewing','closed')),
+  created_at   TIMESTAMPTZ DEFAULT NOW(),
+  UNIQUE (audit_log_id)
+);

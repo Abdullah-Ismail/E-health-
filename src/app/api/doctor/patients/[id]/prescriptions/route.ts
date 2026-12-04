@@ -48,7 +48,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       { prescriptionId }
     );
 
-    await logAudit(session.user.id, "ISSUE_PRESCRIPTION", "prescriptions", prescriptionId as string, req);
+    await logAudit(session.user.id, "ISSUE_PRESCRIPTION", "prescriptions", prescriptionId as string, req, { patientId: params.id });
     return ok(rx.rows[0], { status: 201 });
   } catch (err) {
     await client.query("ROLLBACK");
