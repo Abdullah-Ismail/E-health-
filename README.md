@@ -179,8 +179,19 @@ ties each account to one facility).
 - **Overview**: today's visits, check-ins and emergencies; visits, patients, admissions and
   results recorded over 30 days / 90 days / 12 months; visits chart by encounter type;
   departments; top diagnoses; how many patients arrived with records from other facilities.
-- **Front desk check-in** by national ID. Walk-ins are assigned to a doctor at the hospital,
-  who is notified. Checking in is what opens the patient's record to the hospital.
+- **Registration desk** (`/hospital/check-in`), modelled on a public hospital's
+  registration counter (and Turkey's e-Nabız / hospital "patient admission" desk):
+  1. *Find patient* by national ID, hospital file number (MRN) or first + family name.
+     Name results show only the last 4 digits of the ID.
+  2. *Check the card*: the clerk types the national ID from the card (or the file number
+     from the hospital card). Nothing opens without it.
+  3. *Hospital file*: on the first visit a file number is opened (`RAF-GTH-000123`);
+     later visits reuse it.
+  4. *Clinic or ER*: the clerk types what the patient asks for ("eye doctor", "ear pain",
+     "عيني") and the app suggests the clinic (`src/lib/departments.ts`); the least busy
+     doctor there is preselected. Emergencies get a triage colour (red / yellow / green).
+  5. *Ticket*: printable visit ticket with the queue number for that doctor today. The
+     patient appears in the doctor's "Today" list with their number.
 - **Visits**: everyone booked or checked in on any day.
 - **Patients & results**: the patient's whole national record (every facility, tagged), and
   forms to **record lab results and imaging reports**. Saved results carry the hospital as
@@ -194,6 +205,9 @@ ties each account to one facility).
 - Seeded logins (`npm run db:seed-town`, password `password123`):
   `admin.gth@town.ehealth.iq` (Al-Rafidain General Teaching Hospital),
   `admin.mch@town.ehealth.iq` (Ibn Sina Maternity & Children),
-  `admin.shf@town.ehealth.iq` (Al-Shifa Private Hospital).
+  `admin.shf@town.ehealth.iq` (Al-Shifa Private Hospital). The hospitals also have
+  Eye, ENT, Dermatology, Urology, Neurology and Cardiology clinic doctors.
+- Everyone already seen at a facility gets a file number there when the schema is applied
+  (numbered in order of first visit), so existing databases work after `npm run db:migrate`.
 - Run `npm run db:migrate` (or `db:seed-town`, which applies the schema) once to add the
   new role, table and columns to an existing database.

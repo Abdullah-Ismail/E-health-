@@ -13,7 +13,7 @@ export async function GET(req: NextRequest) {
     const date = raw && /^\d{4}-\d{2}-\d{2}$/.test(raw) && !Number.isNaN(Date.parse(raw)) ? raw : null;
 
     const r = await query(
-      `SELECT a.id, a.patient_id, a.scheduled_at, a.status, a.reason, a.encounter_type, a.type, a.checked_in_at,
+      `SELECT a.id, a.patient_id, a.scheduled_at, a.status, a.reason, a.encounter_type, a.type, a.checked_in_at, a.queue_number, a.triage_level,
               p.first_name, p.last_name, p.gender, EXTRACT(YEAR FROM AGE(p.date_of_birth))::int AS age,
               du.first_name AS doctor_first_name, du.last_name AS doctor_last_name, d.specialization,
               (SELECT COUNT(*)::int FROM lab_results l WHERE l.appointment_id = a.id) AS lab_count,

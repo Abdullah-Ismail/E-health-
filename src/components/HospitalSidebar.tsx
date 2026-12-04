@@ -5,7 +5,7 @@ import { Hospital, LayoutDashboard, ContactRound, CalendarDays, Users, Stethosco
 
 const nav = [
   { href: "/hospital",          icon: LayoutDashboard, label: "Overview" },
-  { href: "/hospital/check-in", icon: ContactRound,    label: "Front desk check-in" },
+  { href: "/hospital/check-in", icon: ContactRound,    label: "Registration desk" },
   { href: "/hospital/visits",   icon: CalendarDays,    label: "Visits" },
   { href: "/hospital/patients", icon: Users,           label: "Patients & results" },
   { href: "/hospital/doctors",  icon: Stethoscope,     label: "Doctors" },
@@ -18,7 +18,7 @@ export default function HospitalSidebar({ name, jobTitle, facility, facilityType
 }) {
   const pathname = usePathname();
   return (
-    <aside className="w-64 shrink-0 bg-white border-r border-slate-200 flex flex-col">
+    <aside className="print:hidden w-64 shrink-0 bg-white border-r border-slate-200 flex flex-col">
       <div className="flex items-center gap-2 px-6 py-5 border-b border-slate-100">
         <Hospital className="text-indigo-600 w-5 h-5" />
         <div>

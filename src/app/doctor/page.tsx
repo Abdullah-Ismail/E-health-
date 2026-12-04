@@ -7,6 +7,7 @@ import { Calendar, Users, Video, MapPin, Clock, ChevronRight, CheckCircle2, Pill
 interface Appt {
   id: string; patient_id: string; patient_first_name: string; patient_last_name: string;
   type: string; status: string; scheduled_at: string; reason: string;
+  checked_in_at: string | null; queue_number: number | null; triage_level: string | null; encounter_type: string | null;
 }
 
 export default function DoctorOverview() {
@@ -91,6 +92,14 @@ export default function DoctorOverview() {
                   <div className="font-medium text-slate-900 text-sm">{a.patient_first_name} {a.patient_last_name}</div>
                   <div className="text-xs text-slate-500 truncate">{a.reason}</div>
                 </div>
+                {a.queue_number != null && (
+                  <span title={a.triage_level ? `Triage ${a.triage_level}` : "Queue number from the registration desk"}
+                    className={`text-xs font-bold rounded-md px-2 py-0.5 shrink-0 ${a.triage_level === "red" ? "bg-red-600 text-white" :
+                      a.triage_level === "yellow" ? "bg-amber-400 text-amber-950" : a.triage_level === "green" ? "bg-emerald-600 text-white" : "bg-indigo-100 text-indigo-700"}`}>
+                    No. {a.queue_number}
+                  </span>
+                )}
+                {a.checked_in_at && <span className="text-[11px] text-emerald-700 shrink-0">arrived</span>}
                 <div className="text-sm font-medium text-slate-700 shrink-0">{format(new Date(a.scheduled_at), "HH:mm")}</div>
                 <span className={`text-xs rounded-full px-2 py-0.5 shrink-0 ${
                   a.status === "confirmed" ? "bg-green-100 text-green-700" : "bg-amber-100 text-amber-700"}`}>

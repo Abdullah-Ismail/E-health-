@@ -477,3 +477,49 @@ CREATE INDEX IF NOT EXISTS idx_facility_staff_facility ON facility_staff(facilit
 ALTER TABLE lab_results     ADD COLUMN IF NOT EXISTS recorded_by UUID REFERENCES users(id) ON DELETE SET NULL;
 ALTER TABLE imaging_studies ADD COLUMN IF NOT EXISTS recorded_by UUID REFERENCES users(id) ON DELETE SET NULL;
 CREATE INDEX IF NOT EXISTS idx_lab_results_facility ON lab_results(facility_id, tested_at);
+
+-- ─── Hospital files (medical record numbers) and the check-in ticket ─────────
+-- The first time a patient registers at a facility, the registration desk
+-- opens a file for them and gives them a medical record number (MRN) that is
+-- unique within that facility (e.g. RAF-GTH-000123). Staff can find the
+-- patient by that number on later visits. The national ID stays the key that
+-- links the patient across every facility.
+ALTER TABLE facilities ADD COLUMN IF NOT EXISTS mrn_seq INTEGER NOT NULL DEFAULT 0;
+
+CREATE TABLE IF NOT EXISTS facility_patients (
+  facility_id   UUID NOT NULL REFERENCES facilities(id) ON DELETE CASCADE,
+  patient_id    UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  mrn           VARCHAR(30) NOT NULL,
+  registered_at TIMESTAMPTZ DEFAULT NOW(),
+  registered_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  PRIMARY KEY (facility_id, patient_id),
+  UNIQUE (facility_id, mrn)
+);
+CREATE INDEX IF NOT EXISTS idx_facility_patients_patient ON facility_patients(patient_id);
+
+-- Visit ticket: queue number for the doctor that day, and ER triage colour
+ALTER TABLE appointments ADD COLUMN IF NOT EXISTS queue_number SMALLINT;
+ALTER TABLE appointments ADD COLUMN IF NOT EXISTS triage_level VARCHAR(10);
+ALTER TABLE appointments DROP CONSTRAINT IF EXISTS appointments_triage_level_check;
+ALTER TABLE appointments ADD CONSTRAINT appointments_triage_level_check CHECK (triage_level IN ('red','yellow','green'));
+
+-- Backfill: everyone who has already been seen at a facility has a file there,
+-- numbered in order of their first visit. Safe to re-run (only adds missing files).
+INSERT INTO facility_patients (facility_id, patient_id, mrn, registered_at)
+SELECT fv.facility_id, fv.patient_id,
+       f.code || '-' || lpad((f.mrn_seq + row_number() OVER (PARTITION BY fv.facility_id ORDER BY fv.first_at, u.national_id))::text, 6, '0'),
+       fv.first_at
+FROM (
+  SELECT COALESCE(a.facility_id, d.facility_id) AS facility_id, a.patient_id,
+         MIN(COALESCE(a.checked_in_at, a.scheduled_at)) AS first_at
+  FROM appointments a JOIN doctors d ON d.id = a.doctor_id
+  WHERE COALESCE(a.facility_id, d.facility_id) IS NOT NULL AND a.status != 'cancelled'
+    AND COALESCE(a.checked_in_at, a.scheduled_at) <= NOW()
+  GROUP BY 1, 2
+) fv
+JOIN facilities f ON f.id = fv.facility_id
+JOIN users u ON u.id = fv.patient_id AND u.role = 'patient'
+WHERE NOT EXISTS (SELECT 1 FROM facility_patients fp WHERE fp.facility_id = fv.facility_id AND fp.patient_id = fv.patient_id);
+
+UPDATE facilities f SET mrn_seq = GREATEST(f.mrn_seq, COALESCE(
+  (SELECT MAX(substring(fp.mrn from '(\d+)$')::int) FROM facility_patients fp WHERE fp.facility_id = f.id), 0));
