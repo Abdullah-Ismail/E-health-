@@ -91,7 +91,7 @@ export default function SettingsPage() {
 
   return (
     <div className="p-8 max-w-3xl space-y-6">
-      {toast && <div className="fixed top-4 right-4 z-50 rounded-xl bg-slate-900 text-white text-sm px-4 py-3 shadow-lg">{toast}</div>}
+      {toast && <div className="fixed top-4 end-4 z-50 rounded-xl bg-slate-900 text-white text-sm px-4 py-3 shadow-lg">{toast}</div>}
 
       <div>
         <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2"><Settings className="w-6 h-6 text-health-600" /> Settings</h1>
@@ -110,7 +110,7 @@ export default function SettingsPage() {
             </div>
           )}
           <button onClick={() => fileRef.current?.click()} disabled={avatarBusy}
-            className="absolute -bottom-1 -right-1 rounded-full bg-health-600 p-1.5 text-white shadow hover:bg-health-800" title="Change photo">
+            className="absolute -bottom-1 -end-1 rounded-full bg-health-600 p-1.5 text-white shadow hover:bg-health-800" title="Change photo">
             <Camera className="w-3.5 h-3.5" />
           </button>
           <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={uploadAvatar} />

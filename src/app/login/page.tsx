@@ -3,6 +3,8 @@ import { useState, Suspense } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Heart, Eye, EyeOff, Smartphone, KeyRound, ArrowLeft } from "lucide-react";
+import { useT } from "@/lib/i18n/client";
+import LanguageSwitcher from "@/components/LanguageSwitcher";
 
 type Mode = "password" | "sms";
 interface CodeStep { otpId: string; maskedPhone: string; devCode?: string; purpose: "login" | "two_factor" }
@@ -11,6 +13,7 @@ const inputCls = "w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm 
 
 function LoginForm() {
   const router = useRouter();
+  const t = useT();
   const searchParams = useSearchParams();
   const redirect = searchParams.get("redirect");
   const [mode, setMode] = useState<Mode>("password");
@@ -70,50 +73,51 @@ function LoginForm() {
       <div className="card w-full max-w-sm">
         <div className="flex items-center gap-2 mb-8">
           <Heart className="text-health-600 w-6 h-6" />
-          <span className="font-semibold text-lg">eHealth</span>
+          <span className="font-semibold text-lg flex-1">{t("app.name")}</span>
+          <LanguageSwitcher compact />
         </div>
-        <h1 className="text-2xl font-bold text-slate-900 mb-1">Welcome back</h1>
-        <p className="text-sm text-slate-500 mb-6">Sign in to your health portal</p>
+        <h1 className="text-2xl font-bold text-slate-900 mb-1">{t("login.welcome")}</h1>
+        <p className="text-sm text-slate-500 mb-6">{t("login.sub")}</p>
 
         {error && <div className="mb-4 rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{error}</div>}
 
         {step ? (
           <form onSubmit={submitCode} className="space-y-4">
-            <button type="button" onClick={() => { setStep(null); setError(""); }} className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-700"><ArrowLeft className="w-4 h-4" /> Back</button>
+            <button type="button" onClick={() => { setStep(null); setError(""); }} className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-700"><ArrowLeft className="w-4 h-4" /> {t("common.back")}</button>
             <p className="text-sm text-slate-600">
-              {step.purpose === "two_factor" ? "Two-step sign-in is on. " : ""}We sent a 6-digit code to <b>{step.maskedPhone}</b>. It expires in 5 minutes.
+              {step.purpose === "two_factor" ? t("login.twoStepOn") : ""}{t("login.sentTo", { phone: "\u2068" + step.maskedPhone + "\u2069" })}
             </p>
             {step.devCode && (
               <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-                Development mode, no SMS provider set up. Your code is <b className="font-mono text-sm">{step.devCode}</b>
+                {t("login.devCode")} <b className="font-mono text-sm">{step.devCode}</b>
               </div>
             )}
             <div>
-              <label htmlFor="code" className="block text-sm font-medium text-slate-700 mb-1">Code</label>
+              <label htmlFor="code" className="block text-sm font-medium text-slate-700 mb-1">{t("login.code")}</label>
               <input id="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} required autoFocus value={code}
                 onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} className={`${inputCls} text-center font-mono text-lg tracking-[0.5em]`} placeholder="••••••" />
             </div>
-            <button type="submit" disabled={loading || code.length !== 6} className="btn-primary w-full justify-center py-3">{loading ? "Checking…" : "Sign in"}</button>
-            {step.purpose === "login" && <button type="button" onClick={() => requestCode()} disabled={loading} className="w-full text-center text-sm text-health-600 hover:underline">Send a new code</button>}
+            <button type="submit" disabled={loading || code.length !== 6} className="btn-primary w-full justify-center py-3">{loading ? t("login.checking") : t("common.signIn")}</button>
+            {step.purpose === "login" && <button type="button" onClick={() => requestCode()} disabled={loading} className="w-full text-center text-sm text-health-600 hover:underline">{t("login.newCode")}</button>}
           </form>
         ) : (
           <>
             <div className="mb-5 grid grid-cols-2 rounded-xl bg-slate-100 p-1 text-sm" role="tablist">
               <button role="tab" aria-selected={mode === "password"} onClick={() => { setMode("password"); setError(""); }}
-                className={`flex items-center justify-center gap-1.5 rounded-lg py-2 ${mode === "password" ? "bg-white font-medium text-slate-900 shadow-sm" : "text-slate-500"}`}><KeyRound className="w-4 h-4" /> Password</button>
+                className={`flex items-center justify-center gap-1.5 rounded-lg py-2 ${mode === "password" ? "bg-white font-medium text-slate-900 shadow-sm" : "text-slate-500"}`}><KeyRound className="w-4 h-4" /> {t("login.tabPassword")}</button>
               <button role="tab" aria-selected={mode === "sms"} onClick={() => { setMode("sms"); setError(""); }}
-                className={`flex items-center justify-center gap-1.5 rounded-lg py-2 ${mode === "sms" ? "bg-white font-medium text-slate-900 shadow-sm" : "text-slate-500"}`}><Smartphone className="w-4 h-4" /> SMS code</button>
+                className={`flex items-center justify-center gap-1.5 rounded-lg py-2 ${mode === "sms" ? "bg-white font-medium text-slate-900 shadow-sm" : "text-slate-500"}`}><Smartphone className="w-4 h-4" /> {t("login.tabSms")}</button>
             </div>
 
             {mode === "password" ? (
               <form onSubmit={submitPassword} className="space-y-4">
                 <div>
-                  <label htmlFor="email" className="block text-sm font-medium text-slate-700 mb-1">Email or national ID</label>
+                  <label htmlFor="email" className="block text-sm font-medium text-slate-700 mb-1">{t("login.emailOrId")}</label>
                   <input id="email" type="text" required autoComplete="username" value={form.email}
-                    onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} className={inputCls} placeholder="you@example.com or 12-digit ID" />
+                    onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} className={inputCls} placeholder={t("login.emailPh")} dir="ltr" />
                 </div>
                 <div>
-                  <label htmlFor="password" className="block text-sm font-medium text-slate-700 mb-1">Password</label>
+                  <label htmlFor="password" className="block text-sm font-medium text-slate-700 mb-1">{t("login.password")}</label>
                   <div className="relative">
                     <input id="password" type={show ? "text" : "password"} required autoComplete="current-password" value={form.password}
                       onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))} className={`${inputCls} pe-10`} placeholder="••••••••" />
@@ -123,30 +127,30 @@ function LoginForm() {
                 </div>
                 <label className="flex items-center gap-2 text-sm text-slate-600 select-none">
                   <input type="checkbox" checked={form.rememberMe} onChange={(e) => setForm((f) => ({ ...f, rememberMe: e.target.checked }))} className="h-4 w-4 rounded border-slate-300 text-health-600 focus:ring-health-400" />
-                  Remember me for 30 days
+                  {t("login.remember")}
                 </label>
-                <button type="submit" disabled={loading} className="btn-primary w-full justify-center py-3">{loading ? "Signing in…" : "Sign in"}</button>
+                <button type="submit" disabled={loading} className="btn-primary w-full justify-center py-3">{loading ? t("login.signingIn") : t("common.signIn")}</button>
               </form>
             ) : (
               <form onSubmit={requestCode} className="space-y-4">
                 <div>
-                  <label htmlFor="identifier" className="block text-sm font-medium text-slate-700 mb-1">National ID or mobile number</label>
-                  <input id="identifier" required inputMode="tel" value={identifier} onChange={(e) => setIdentifier(e.target.value)} className={inputCls} placeholder="12-digit ID or 07xx xxx xxxx" />
-                  <p className="mt-1 text-xs text-slate-500">We send a one-time code to the mobile number on your record.</p>
+                  <label htmlFor="identifier" className="block text-sm font-medium text-slate-700 mb-1">{t("login.idOrMobile")}</label>
+                  <input id="identifier" required inputMode="tel" value={identifier} onChange={(e) => setIdentifier(e.target.value)} className={inputCls} placeholder={t("login.idOrMobilePh")} dir="ltr" />
+                  <p className="mt-1 text-xs text-slate-500">{t("login.smsHint")}</p>
                 </div>
                 <label className="flex items-center gap-2 text-sm text-slate-600 select-none">
                   <input type="checkbox" checked={form.rememberMe} onChange={(e) => setForm((f) => ({ ...f, rememberMe: e.target.checked }))} className="h-4 w-4 rounded border-slate-300 text-health-600 focus:ring-health-400" />
-                  Remember me for 30 days
+                  {t("login.remember")}
                 </label>
-                <button type="submit" disabled={loading} className="btn-primary w-full justify-center py-3">{loading ? "Sending…" : "Send code"}</button>
+                <button type="submit" disabled={loading} className="btn-primary w-full justify-center py-3">{loading ? t("login.sending") : t("login.sendCode")}</button>
               </form>
             )}
           </>
         )}
 
         <p className="mt-6 text-center text-sm text-slate-500">
-          New patient?{" "}
-          <Link href="/register" className="text-health-600 font-medium hover:underline">Create account</Link>
+          {t("login.newPatient")}{" "}
+          <Link href="/register" className="text-health-600 font-medium hover:underline">{t("login.createAccount")}</Link>
         </p>
       </div>
     </div>

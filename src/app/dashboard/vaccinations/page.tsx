@@ -69,7 +69,7 @@ export default function VaccinationsPage() {
 
   return (
     <div className="p-8 space-y-6">
-      {toast && <div className="fixed top-4 right-4 z-50 rounded-xl bg-slate-900 text-white text-sm px-4 py-3 shadow-lg">{toast}</div>}
+      {toast && <div className="fixed top-4 end-4 z-50 rounded-xl bg-slate-900 text-white text-sm px-4 py-3 shadow-lg">{toast}</div>}
 
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
@@ -92,7 +92,7 @@ export default function VaccinationsPage() {
             <AlertTriangle className="w-4 h-4 text-amber-600" />
             <span className="text-sm font-semibold text-amber-800">Vaccinations due soon</span>
           </div>
-          <ul className="text-sm text-amber-800 list-disc pl-9">
+          <ul className="text-sm text-amber-800 list-disc ps-9">
             {dueSoon.map(v => (
               <li key={v.id}>
                 {v.vaccine_name} — due {format(new Date(v.next_due_date!), "d MMM yyyy")}
@@ -148,12 +148,12 @@ export default function VaccinationsPage() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-slate-100">
-                <th className="text-left py-2 text-slate-500 font-medium">Vaccine</th>
-                <th className="text-left py-2 text-slate-500 font-medium">Dose</th>
-                <th className="text-left py-2 text-slate-500 font-medium">Date</th>
-                <th className="text-left py-2 text-slate-500 font-medium">Batch</th>
-                <th className="text-left py-2 text-slate-500 font-medium">Facility</th>
-                <th className="text-left py-2 text-slate-500 font-medium">Next due</th>
+                <th className="text-start py-2 text-slate-500 font-medium">Vaccine</th>
+                <th className="text-start py-2 text-slate-500 font-medium">Dose</th>
+                <th className="text-start py-2 text-slate-500 font-medium">Date</th>
+                <th className="text-start py-2 text-slate-500 font-medium">Batch</th>
+                <th className="text-start py-2 text-slate-500 font-medium">Facility</th>
+                <th className="text-start py-2 text-slate-500 font-medium">Next due</th>
               </tr>
             </thead>
             <tbody>

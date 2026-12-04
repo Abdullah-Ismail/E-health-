@@ -82,7 +82,7 @@ export default function TownOverviewPage() {
           <div className="divide-y divide-slate-100">
             {data.facilities.map(f => (
               <button key={f.id} onClick={() => setSelected(f.id)}
-                className={`w-full text-left py-3 px-2 -mx-2 rounded-lg transition ${selected === f.id ? "bg-blue-50" : "hover:bg-slate-50"}`}>
+                className={`w-full text-start py-3 px-2 -mx-2 rounded-lg transition ${selected === f.id ? "bg-blue-50" : "hover:bg-slate-50"}`}>
                 <div className="flex items-start gap-3">
                   <span className="mt-1 w-2.5 h-2.5 rounded-full shrink-0" style={{ background: FACILITY_COLORS[f.type] }} />
                   <div className="flex-1 min-w-0">

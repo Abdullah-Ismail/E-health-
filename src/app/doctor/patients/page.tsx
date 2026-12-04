@@ -33,10 +33,10 @@ export default function DoctorPatientsPage() {
       </div>
 
       <div className="relative mb-5 max-w-sm">
-        <Search className="absolute left-3 top-2.5 w-4 h-4 text-slate-400" />
+        <Search className="absolute start-3 top-2.5 w-4 h-4 text-slate-400" />
         <input value={search} onChange={e => setSearch(e.target.value)}
           placeholder="Search patients…"
-          className="w-full rounded-xl border border-slate-200 pl-9 pr-4 py-2.5 text-sm outline-none focus:border-blue-400 focus:ring-1 focus:ring-blue-400" />
+          className="w-full rounded-xl border border-slate-200 ps-9 pe-4 py-2.5 text-sm outline-none focus:border-blue-400 focus:ring-1 focus:ring-blue-400" />
       </div>
 
       {loading ? (

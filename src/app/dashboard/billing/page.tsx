@@ -201,7 +201,7 @@ export default function BillingPage() {
 
   return (
     <div className="p-8 max-w-5xl">
-      {toast && <div className="fixed top-4 right-4 z-[60] rounded-xl bg-slate-900 text-white text-sm px-4 py-3 shadow-lg">{toast}</div>}
+      {toast && <div className="fixed top-4 end-4 z-[60] rounded-xl bg-slate-900 text-white text-sm px-4 py-3 shadow-lg">{toast}</div>}
 
       <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
         <div>
@@ -236,12 +236,12 @@ export default function BillingPage() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-slate-100">
-                <th className="text-left py-2 text-slate-500 font-medium">Claim</th>
-                <th className="text-left py-2 text-slate-500 font-medium">Description</th>
-                <th className="text-right py-2 text-slate-500 font-medium">Total</th>
-                <th className="text-right py-2 text-slate-500 font-medium">Covered</th>
-                <th className="text-right py-2 text-slate-500 font-medium">Copay</th>
-                <th className="text-left py-2 pl-4 text-slate-500 font-medium">Status</th>
+                <th className="text-start py-2 text-slate-500 font-medium">Claim</th>
+                <th className="text-start py-2 text-slate-500 font-medium">Description</th>
+                <th className="text-end py-2 text-slate-500 font-medium">Total</th>
+                <th className="text-end py-2 text-slate-500 font-medium">Covered</th>
+                <th className="text-end py-2 text-slate-500 font-medium">Copay</th>
+                <th className="text-start py-2 ps-4 text-slate-500 font-medium">Status</th>
                 <th className="py-2" />
               </tr>
             </thead>
@@ -256,10 +256,10 @@ export default function BillingPage() {
                     {c.description || c.appointment_reason || "Medical service"}
                     {c.doctor_first_name && <div className="text-xs text-slate-400">Dr. {c.doctor_first_name} {c.doctor_last_name}</div>}
                   </td>
-                  <td className="py-3 text-right text-slate-700">{money(c.amount, c.currency)}</td>
-                  <td className="py-3 text-right text-slate-500">{money(c.covered_amount, c.currency)}</td>
-                  <td className="py-3 text-right font-medium text-slate-900">{money(parseFloat(c.copay) || Math.max(0, parseFloat(c.amount) - parseFloat(c.covered_amount)), c.currency)}</td>
-                  <td className="py-3 pl-4"><span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${badge(c.status)}`}>{c.status}</span></td>
+                  <td className="py-3 text-end text-slate-700">{money(c.amount, c.currency)}</td>
+                  <td className="py-3 text-end text-slate-500">{money(c.covered_amount, c.currency)}</td>
+                  <td className="py-3 text-end font-medium text-slate-900">{money(parseFloat(c.copay) || Math.max(0, parseFloat(c.amount) - parseFloat(c.covered_amount)), c.currency)}</td>
+                  <td className="py-3 ps-4"><span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${badge(c.status)}`}>{c.status}</span></td>
                   <td className="py-3">
                     <div className="flex items-center justify-end gap-1.5">
                       {stripeEnabled && payable(c) && (
@@ -284,7 +284,7 @@ export default function BillingPage() {
           <div className="flex items-center gap-2 mb-4">
             <CreditCard className="w-5 h-5 text-health-600" />
             <h2 className="font-semibold text-slate-900">Payment methods</h2>
-            <button onClick={() => setShowAddCard(true)} className="ml-auto btn-secondary text-xs py-1.5"><Plus className="w-3.5 h-3.5" /> Add card</button>
+            <button onClick={() => setShowAddCard(true)} className="ms-auto btn-secondary text-xs py-1.5"><Plus className="w-3.5 h-3.5" /> Add card</button>
           </div>
           {cardsError && <p className="text-sm text-amber-600">{cardsError}</p>}
           {!cardsError && cards.length === 0 && <p className="text-sm text-slate-500">No cards saved yet.</p>}

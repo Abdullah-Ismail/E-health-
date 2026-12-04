@@ -3,12 +3,15 @@ import { useCallback, useState } from "react";
 import Link from "next/link";
 import { Menu, Bell, Siren, Users } from "lucide-react";
 import Sidebar from "@/components/Sidebar";
+import LanguageSwitcher from "@/components/LanguageSwitcher";
+import { useT } from "@/lib/i18n/client";
 
 export default function PortalShell({ user, actingAs, children }: {
   user: { name: string; initials: string; nationalId: string; district: string | null };
   actingAs?: { guardianName: string; childFirstName: string } | null;
   children: React.ReactNode;
 }) {
+  const t = useT();
   const [switching, setSwitching] = useState(false);
   async function backToMine() {
     setSwitching(true);
@@ -29,13 +32,14 @@ export default function PortalShell({ user, actingAs, children }: {
           <div className="min-w-0 flex-1">
             <div className="truncate text-sm font-semibold text-slate-900">{user.name}</div>
             <div className="truncate text-xs text-slate-500">
-              National ID •••• {user.nationalId.slice(-4)}{user.district ? ` · ${user.district}` : ""}
+              {t("portal.nationalId")} •••• {user.nationalId.slice(-4)}{user.district ? ` · ${user.district}` : ""}
             </div>
           </div>
           <Link href="/dashboard/emergency"
             className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100">
-            <Siren className="w-3.5 h-3.5" /> Emergency
+            <Siren className="w-3.5 h-3.5" /> {t("portal.emergency")}
           </Link>
+          <span className="hidden md:inline-flex"><LanguageSwitcher compact /></span>
           <Link href="/dashboard/notifications" className="rounded-xl p-2 text-slate-500 hover:bg-slate-100" aria-label="Notifications">
             <Bell className="w-5 h-5" />
           </Link>
@@ -46,9 +50,9 @@ export default function PortalShell({ user, actingAs, children }: {
         {actingAs && (
           <div className="flex flex-wrap items-center gap-3 border-b border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900 sm:px-6">
             <Users className="w-4 h-4 shrink-0" />
-            <span className="flex-1">You are viewing <b>{actingAs.childFirstName}&apos;s</b> record as their parent or guardian ({actingAs.guardianName}).</span>
+            <span className="flex-1">{t("portal.acting", { child: actingAs.childFirstName, guardian: actingAs.guardianName })}</span>
             <button onClick={backToMine} disabled={switching} className="rounded-lg border border-amber-300 bg-white px-3 py-1 text-xs font-medium hover:bg-amber-100">
-              {switching ? "Switching…" : "Back to my record"}
+              {switching ? t("portal.switching") : t("portal.backToMine")}
             </button>
           </div>
         )}

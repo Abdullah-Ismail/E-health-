@@ -145,7 +145,7 @@ export default function AssistantPage() {
         {messages.map((m, i) => (
           <div key={m.id ?? i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
             <div className={`max-w-[75%] rounded-2xl px-4 py-3 text-sm whitespace-pre-wrap ${
-              m.role === "user" ? "bg-health-600 text-white rounded-br-md" : "bg-white border border-slate-200 text-slate-700 rounded-bl-md"}`}>
+              m.role === "user" ? "bg-health-600 text-white rounded-ee-md" : "bg-white border border-slate-200 text-slate-700 rounded-es-md"}`}>
               {m.content || <span className="inline-flex gap-1 items-center text-slate-400"><span className="animate-pulse">Thinking…</span></span>}
             </div>
           </div>
@@ -179,7 +179,7 @@ export default function AssistantPage() {
                   <div className="flex items-center gap-2 font-semibold text-sm mb-1">
                     <AlertTriangle className="w-4 h-4" />
                     Urgency: {checkResult.urgencyLevel.toUpperCase()}
-                    {checkResult.shouldSeekCare && <span className="ml-auto text-xs font-medium">Seek care now</span>}
+                    {checkResult.shouldSeekCare && <span className="ms-auto text-xs font-medium">Seek care now</span>}
                   </div>
                   <p className="text-sm">{checkResult.recommendation}</p>
                   {checkResult.suggestedSpecialist && (

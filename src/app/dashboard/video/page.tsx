@@ -264,14 +264,14 @@ function VideoConsult() {
         )}
 
         {/* Local preview (PiP) */}
-        <div className="absolute bottom-4 right-4 h-36 w-52 overflow-hidden rounded-xl border-2 border-slate-700 bg-slate-800 shadow-lg
+        <div className="absolute bottom-4 end-4 h-36 w-52 overflow-hidden rounded-xl border-2 border-slate-700 bg-slate-800 shadow-lg
                         [&>video]:h-full [&>video]:w-full [&>video]:object-cover">
           <div ref={localRef} className="h-full w-full" />
           {!cam && <div className="absolute inset-0 flex items-center justify-center bg-slate-800 text-xs text-slate-400">Camera off</div>}
         </div>
 
         {/* Header */}
-        <div className="absolute top-4 left-4 flex items-center gap-3 text-white">
+        <div className="absolute top-4 start-4 flex items-center gap-3 text-white">
           <span className="rounded-lg bg-slate-800/80 px-3 py-1.5 text-xs">{remoteName ? `With ${remoteName}` : "Video consultation"}</span>
           {phase === "connected" && <span className="rounded-lg bg-slate-800/80 px-3 py-1.5 text-xs font-mono">{timer}</span>}
         </div>

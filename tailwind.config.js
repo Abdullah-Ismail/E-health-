@@ -24,7 +24,7 @@ module.exports = {
         },
       },
       fontFamily: {
-        sans: ["Inter", "system-ui", "sans-serif"],
+        sans: ["var(--font-inter)", "Inter", "var(--font-arabic)", "Tahoma", "system-ui", "sans-serif"],
         display: ["Cal Sans", "Inter", "sans-serif"],
       },
       borderRadius: { xl: "1rem", "2xl": "1.5rem" },

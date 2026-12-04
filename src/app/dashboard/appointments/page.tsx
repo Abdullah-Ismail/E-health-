@@ -223,7 +223,7 @@ export default function AppointmentsPage() {
 
   return (
     <div className="p-8">
-      {toast && <div className="fixed top-4 right-4 z-[60] rounded-xl bg-slate-900 text-white text-sm px-4 py-3 shadow-lg">{toast}</div>}
+      {toast && <div className="fixed top-4 end-4 z-[60] rounded-xl bg-slate-900 text-white text-sm px-4 py-3 shadow-lg">{toast}</div>}
 
       <div className="flex items-center justify-between mb-8">
         <div>
@@ -289,7 +289,7 @@ export default function AppointmentsPage() {
                   </div>
                 </div>
                 <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-                  <div ref={listRef} className="space-y-2 md:max-h-[460px] md:overflow-y-auto pr-1 order-2 md:order-1">
+                  <div ref={listRef} className="space-y-2 md:max-h-[460px] md:overflow-y-auto pe-1 order-2 md:order-1">
                     {facilities.length === 0 && !wizardError && <p className="text-sm text-slate-400">Loading facilities…</p>}
                     {facilities.length > 0 && visibleFacilities.length === 0 && <p className="text-sm text-slate-400">No facilities of this type in your area.</p>}
                     {visibleFacilities.map(f => {
@@ -298,7 +298,7 @@ export default function AppointmentsPage() {
                       return (
                         <button key={f.id} data-fid={f.id} onClick={() => chooseFacility(f.id)}
                           onMouseEnter={() => setHighlighted(f.id)}
-                          className={`w-full rounded-xl border p-3 text-left transition flex gap-3 ${on ? "border-health-400 bg-health-50" : "border-slate-200 hover:border-health-400 hover:bg-health-50"}`}>
+                          className={`w-full rounded-xl border p-3 text-start transition flex gap-3 ${on ? "border-health-400 bg-health-50" : "border-slate-200 hover:border-health-400 hover:bg-health-50"}`}>
                           <div className="flex h-10 w-10 items-center justify-center rounded-lg shrink-0" style={{ backgroundColor: `${color}1a`, color }}>
                             <FacilityIcon type={f.type} className="w-5 h-5" />
                           </div>
@@ -316,7 +316,7 @@ export default function AppointmentsPage() {
                                 : "No bookable departments"}
                             </div>
                           </div>
-                          <div className="text-right shrink-0">
+                          <div className="text-end shrink-0">
                             {f.distance_km !== null && <div className="text-sm font-semibold text-slate-800">{f.distance_km} km</div>}
                             <div className="text-[11px] text-slate-400">{f.district}</div>
                             <div className="text-[11px] text-slate-400">{f.doctor_count} doctor{f.doctor_count === 1 ? "" : "s"}</div>
@@ -349,7 +349,7 @@ export default function AppointmentsPage() {
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                   {facility.departments.map(d => (
                     <button key={d.specialization} onClick={() => chooseSpec(d.specialization)}
-                      className="rounded-xl border border-slate-200 px-4 py-3 text-left hover:border-health-400 hover:bg-health-50 transition">
+                      className="rounded-xl border border-slate-200 px-4 py-3 text-start hover:border-health-400 hover:bg-health-50 transition">
                       <div className="flex items-center gap-2 text-sm text-slate-800"><Stethoscope className="w-4 h-4 text-health-600" />{d.specialization}</div>
                       <div className="text-xs text-slate-400 mt-0.5">{d.doctors} doctor{d.doctors === 1 ? "" : "s"}</div>
                     </button>
@@ -365,7 +365,7 @@ export default function AppointmentsPage() {
                 {doctors.length === 0 && <p className="text-sm text-slate-400">No doctors found in this department.</p>}
                 {doctors.map(d => (
                   <button key={d.id} onClick={() => chooseDoctor(d)}
-                    className="w-full rounded-xl border border-slate-200 p-4 text-left hover:border-health-400 hover:bg-health-50 transition flex items-center gap-4">
+                    className="w-full rounded-xl border border-slate-200 p-4 text-start hover:border-health-400 hover:bg-health-50 transition flex items-center gap-4">
                     <div className="flex h-11 w-11 items-center justify-center rounded-full bg-health-100 text-health-800 font-semibold text-sm shrink-0">
                       {d.first_name[0]}{d.last_name[0]}
                     </div>
@@ -376,7 +376,7 @@ export default function AppointmentsPage() {
                         {d.next_available_slot ? `Next: ${format(new Date(d.next_available_slot), "EEE d MMM HH:mm")}` : "No slots in the next week"}
                       </div>
                     </div>
-                    <div className="text-right shrink-0">
+                    <div className="text-end shrink-0">
                       <div className="flex items-center gap-1 text-sm font-medium text-slate-700 justify-end">
                         <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" /> {parseFloat(d.rating).toFixed(1)}
                       </div>
@@ -393,7 +393,7 @@ export default function AppointmentsPage() {
               <div>
                 <p className="text-sm text-slate-600 mb-3">Available times for Dr. {doctor.first_name} {doctor.last_name} (next 14 days):</p>
                 {days.length === 0 && <p className="text-sm text-slate-400 mb-3">No free slots in the next two weeks.</p>}
-                <div className="space-y-3 max-h-72 overflow-y-auto pr-1">
+                <div className="space-y-3 max-h-72 overflow-y-auto pe-1">
                   {days.map(d => (
                     <div key={d.date}>
                       <div className="text-xs font-medium text-slate-500 mb-1.5">{format(new Date(`${d.date}T00:00`), "EEEE d MMMM")}</div>
@@ -451,7 +451,7 @@ export default function AppointmentsPage() {
               <div className="space-y-4">
                 <div className="rounded-xl bg-slate-50 p-4 space-y-2 text-sm">
                   <div className="flex justify-between"><span className="text-slate-500">Doctor</span><span className="font-medium text-slate-900">Dr. {doctor.first_name} {doctor.last_name}</span></div>
-                  <div className="flex justify-between gap-4"><span className="text-slate-500">Facility</span><span className="text-slate-700 text-right">{facility?.name}</span></div>
+                  <div className="flex justify-between gap-4"><span className="text-slate-500">Facility</span><span className="text-slate-700 text-end">{facility?.name}</span></div>
                   <div className="flex justify-between"><span className="text-slate-500">Department</span><span className="text-slate-700">{doctor.specialization}</span></div>
                   <div className="flex justify-between"><span className="text-slate-500">When</span><span className="text-slate-700">{format(new Date(slot.iso), "EEEE d MMM yyyy 'at' HH:mm")}</span></div>
                   <div className="flex justify-between"><span className="text-slate-500">Type</span><span className="text-slate-700">{visitType === "telemedicine" ? "Video call" : "In person"}</span></div>

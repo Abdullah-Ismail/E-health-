@@ -65,7 +65,7 @@ export default function HospitalDoctorsPage() {
           <div>Doctor added. Give them these sign-in details; the temporary password is shown only once:
             <div className="font-mono mt-1">{created.email} · {created.tempPassword}</div>
           </div>
-          <button onClick={() => setCreated(null)} className="ml-auto text-emerald-500" aria-label="Dismiss"><X className="w-4 h-4" /></button>
+          <button onClick={() => setCreated(null)} className="ms-auto text-emerald-500" aria-label="Dismiss"><X className="w-4 h-4" /></button>
         </div>
       )}
 
@@ -73,7 +73,7 @@ export default function HospitalDoctorsPage() {
         <form onSubmit={add} className="card border-indigo-200 space-y-4">
           <div className="flex items-center">
             <h2 className="font-semibold text-slate-900">Add a doctor</h2>
-            <button type="button" onClick={() => setShowForm(false)} className="ml-auto text-slate-400" aria-label="Close"><X className="w-5 h-5" /></button>
+            <button type="button" onClick={() => setShowForm(false)} className="ms-auto text-slate-400" aria-label="Close"><X className="w-5 h-5" /></button>
           </div>
           <div className="grid md:grid-cols-3 gap-3">
             <label className="text-xs text-slate-500">First name<input required value={form.firstName} onChange={set("firstName")} className={input} /></label>
@@ -104,14 +104,14 @@ export default function HospitalDoctorsPage() {
           <p className="p-10 text-center text-sm text-slate-400">No doctors yet.</p>
         ) : (
           <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-xs text-slate-500 text-left">
+            <thead className="bg-slate-50 text-xs text-slate-500 text-start">
               <tr>
                 <th className="px-4 py-3 font-medium">Doctor</th>
                 <th className="px-4 py-3 font-medium">Specialization</th>
-                <th className="px-4 py-3 font-medium text-right">Today</th>
-                <th className="px-4 py-3 font-medium text-right">Last 30 days</th>
-                <th className="px-4 py-3 font-medium text-right">Upcoming</th>
-                <th className="px-4 py-3 font-medium text-right">Registered patients</th>
+                <th className="px-4 py-3 font-medium text-end">Today</th>
+                <th className="px-4 py-3 font-medium text-end">Last 30 days</th>
+                <th className="px-4 py-3 font-medium text-end">Upcoming</th>
+                <th className="px-4 py-3 font-medium text-end">Registered patients</th>
                 <th className="px-4 py-3 font-medium" />
               </tr>
             </thead>
@@ -123,11 +123,11 @@ export default function HospitalDoctorsPage() {
                     <div className="text-xs text-slate-400">{d.email} · licence {d.license_number}</div>
                   </td>
                   <td className="px-4 py-3 text-slate-600">{d.specialization}</td>
-                  <td className="px-4 py-3 text-right">{d.today}</td>
-                  <td className="px-4 py-3 text-right">{d.last_30_days}</td>
-                  <td className="px-4 py-3 text-right">{d.upcoming}</td>
-                  <td className="px-4 py-3 text-right">{d.registered_patients || "—"}</td>
-                  <td className="px-4 py-3 text-right">
+                  <td className="px-4 py-3 text-end">{d.today}</td>
+                  <td className="px-4 py-3 text-end">{d.last_30_days}</td>
+                  <td className="px-4 py-3 text-end">{d.upcoming}</td>
+                  <td className="px-4 py-3 text-end">{d.registered_patients || "—"}</td>
+                  <td className="px-4 py-3 text-end">
                     <button onClick={() => toggle(d)} disabled={busy === d.id}
                       className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs transition ${d.is_active ? "border-slate-200 text-slate-600 hover:border-red-300 hover:text-red-600" : "border-emerald-300 text-emerald-700 hover:bg-emerald-50"}`}>
                       <Power className="w-3 h-3" /> {d.is_active ? "Deactivate" : "Activate"}

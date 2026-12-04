@@ -97,7 +97,7 @@ export default function IntegrationsPage() {
       ) : (
         <div className="card p-0 overflow-hidden">
           <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+            <thead className="bg-slate-50 text-start text-xs uppercase tracking-wide text-slate-500">
               <tr><th className="px-4 py-2">System</th><th className="px-4 py-2">Key</th><th className="px-4 py-2">Access</th><th className="px-4 py-2">Activity</th><th className="px-4 py-2" /></tr>
             </thead>
             <tbody>
@@ -113,7 +113,7 @@ export default function IntegrationsPage() {
                     {c.writes} sent · {c.reads} read<br />
                     {c.revoked_at ? `Revoked ${format(new Date(c.revoked_at), "d MMM yyyy")}` : c.last_used_at ? `Last used ${formatDistanceToNow(new Date(c.last_used_at))} ago` : "Never used"}
                   </td>
-                  <td className="px-4 py-3 text-right">
+                  <td className="px-4 py-3 text-end">
                     {!c.revoked_at && (
                       <button onClick={() => revoke(c.id)} className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-red-600 hover:bg-red-50"><Trash2 className="w-3.5 h-3.5" /> Revoke</button>
                     )}

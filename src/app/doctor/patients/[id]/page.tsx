@@ -197,7 +197,7 @@ export default function PatientChartPage() {
         <div className="flex items-center gap-2 mb-1">
           <Network className="w-5 h-5 text-blue-600" />
           <h2 className="font-semibold text-slate-900">Visit history across facilities</h2>
-          <span className="ml-auto text-xs text-slate-400">{pastVisits.length} visits · {facilitiesSeen.length} facilities</span>
+          <span className="ms-auto text-xs text-slate-400">{pastVisits.length} visits · {facilitiesSeen.length} facilities</span>
         </div>
         <p className="text-xs text-slate-500 mb-3">Shared national record: visits, diagnoses and medications from every clinic and hospital this patient has used.</p>
         {facilitiesSeen.length > 0 && (
@@ -206,12 +206,12 @@ export default function PatientChartPage() {
           </div>
         )}
         {chart.visits.length === 0 ? <p className="text-sm text-slate-400">No visits recorded.</p> : (
-          <ol className="relative border-l border-slate-200 ml-2 space-y-4">
+          <ol className="relative border-s border-slate-200 ms-2 space-y-4">
             {(showAllVisits ? chart.visits : chart.visits.slice(0, 8)).map((v: any) => {
               const upcoming = isUpcoming(v);
               return (
-                <li key={v.id} className="ml-4">
-                  <span className={`absolute -left-[5px] mt-1.5 w-2.5 h-2.5 rounded-full border-2 border-white ${
+                <li key={v.id} className="ms-4">
+                  <span className={`absolute -start-[5px] mt-1.5 w-2.5 h-2.5 rounded-full border-2 border-white ${
                     v.encounter_type === "emergency" ? "bg-red-500" : v.encounter_type === "inpatient" ? "bg-amber-500" : upcoming ? "bg-slate-300" : "bg-blue-500"}`} />
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="text-xs font-medium text-slate-500">{format(new Date(v.scheduled_at), "d MMM yyyy")}</span>
@@ -291,7 +291,7 @@ export default function PatientChartPage() {
               <div key={d.id} className="flex items-center justify-between border-b border-slate-50 pb-2 last:border-0">
                 <div>
                   <span className="font-medium text-slate-900 text-sm">{d.description}</span>
-                  <span className="text-xs text-slate-400 ml-2 font-mono">{d.icd_code}</span>
+                  <span className="text-xs text-slate-400 ms-2 font-mono">{d.icd_code}</span>
                   <div className="text-xs text-slate-400 flex flex-wrap items-center gap-1.5 mt-0.5">
                     {format(new Date(d.diagnosed_at), "d MMM yyyy")}
                     {d.doctor_first_name && <span>· Dr. {d.doctor_first_name} {d.doctor_last_name}</span>}

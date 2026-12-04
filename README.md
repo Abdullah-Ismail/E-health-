@@ -314,3 +314,21 @@ send lab results (LOINC), diagnoses (ICD-10), vaccinations and allergies one by 
 Bundle, and read the record of patients it treats. The patient's privacy choice applies, every
 read and write is in their access log, and they are notified of new results. Details and curl
 examples: [docs/fhir.md](docs/fhir.md). Check: `node scripts/e2e/fhir.mjs`.
+
+## Languages: Arabic and Kurdish (right to left)
+
+The app speaks **English, Arabic and Kurdish (Sorani)**. The language switcher is on the landing
+page, the sign-in page, the patient portal header, and the doctor, hospital and pharmacy views.
+The choice is saved in the `ehealth_lang` cookie; without it the browser's language is used.
+Arabic and Kurdish switch the whole layout to right to left (`<html dir="rtl">`), with the
+Noto Sans Arabic font.
+
+- Translations: `src/lib/i18n/messages.ts` (`getT()` in server components, `useT()` in client
+  components). A key missing in a language falls back to English.
+- Translated so far: landing, sign-in (password and SMS), the patient menu, header and home page,
+  and the doctor, hospital and pharmacy menus. Deeper pages and record content (diagnoses, names
+  of tests) are still English. Arabic and Kurdish texts are first drafts and **need review by
+  native speakers** before anything public.
+- Layout uses logical Tailwind classes (`ms-`, `pe-`, `start-`, `text-end`, …) everywhere, so
+  every page mirrors correctly, including the ones not translated yet.
+- Check: `node scripts/e2e/i18n.mjs`.

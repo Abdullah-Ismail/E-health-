@@ -198,7 +198,7 @@ export default function HospitalCheckInPage() {
             <div className="card p-3">
               <div className="px-2 pb-2 text-xs text-slate-500">{matches.length === 0 ? "No patient found." : `${matches.length} match${matches.length !== 1 ? "es" : ""}. Compare age, district and the last digits of the ID with the card.`}</div>
               {matches.map(m => (
-                <button key={m.id} onClick={() => pick(m)} className="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-left hover:bg-indigo-50 transition">
+                <button key={m.id} onClick={() => pick(m)} className="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-start hover:bg-indigo-50 transition">
                   <div className="h-9 w-9 rounded-full bg-indigo-100 text-indigo-700 text-xs font-bold flex items-center justify-center">{m.firstName[0]}{m.lastName[0]}</div>
                   <div className="flex-1 min-w-0">
                     <div className="text-sm font-medium text-slate-900">{m.firstName} {m.lastName}</div>
@@ -289,7 +289,7 @@ export default function HospitalCheckInPage() {
                   <div className="grid grid-cols-3 gap-2">
                     {TRIAGE.map(t => (
                       <button key={t.id} type="button" onClick={() => setTriage(t.id)}
-                        className={`rounded-xl border p-2.5 text-left transition ${triage === t.id ? t.cls + " ring-1" : "border-slate-200 hover:border-slate-300"}`}>
+                        className={`rounded-xl border p-2.5 text-start transition ${triage === t.id ? t.cls + " ring-1" : "border-slate-200 hover:border-slate-300"}`}>
                         <div className="flex items-center gap-1.5 text-sm font-medium"><span className={`h-2.5 w-2.5 rounded-full ${t.dot}`} />{t.label}</div>
                         <div className="text-[11px] text-slate-500 mt-0.5">{t.desc}</div>
                       </button>
@@ -350,7 +350,7 @@ export default function HospitalCheckInPage() {
           <div className="flex items-center gap-2 mb-3">
             <Clock className="w-4 h-4 text-indigo-600" />
             <h2 className="font-semibold text-slate-900 text-sm">Registered today</h2>
-            <span className="ml-auto text-xs text-slate-400">{queue.length}</span>
+            <span className="ms-auto text-xs text-slate-400">{queue.length}</span>
           </div>
           {queue.length === 0 && <p className="text-sm text-slate-400">No one yet today.</p>}
           <div className="space-y-1">
