@@ -14,6 +14,7 @@ interface Chart {
   diagnoses: any[]; medications: any[]; allergies: any[]; labResults: any[]; vaccinations: any[]; vitals: any[]; visits: any[]; imaging: any[];
   visitsHere: { id: string; scheduled_at: string; reason: string; encounter_type: string | null }[];
   viewerFacilityId: string; viewerFacilityName: string;
+  file: { mrn: string; registered_at: string } | null;
 }
 
 const FACILITY_STYLE: Record<string, string> = {
@@ -142,7 +143,8 @@ export default function HospitalPatientPage() {
             {patient.gender} · {patient.age} yrs · born {format(new Date(patient.date_of_birth), "d MMM yyyy")}
             {patient.blood_type ? ` · blood ${patient.blood_type}` : ""}{patient.district ? ` · ${patient.district}` : ""}
           </div>
-          <div className="text-xs text-slate-400 font-mono mt-0.5">National ID {groupId(patient.national_id)}</div>
+          <div className="text-xs text-slate-400 font-mono mt-0.5">National ID {groupId(patient.national_id)}
+            {chart.file && <span className="text-indigo-600"> · File {chart.file.mrn} (since {format(new Date(chart.file.registered_at), "MMM yyyy")})</span>}</div>
         </div>
         <div className="flex gap-2">
           <button onClick={() => openForm("lab")} className="btn-primary bg-indigo-600 hover:bg-indigo-700 focus:ring-indigo-400"><FlaskConical className="w-4 h-4" /> Add lab results</button>

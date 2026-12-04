@@ -38,7 +38,9 @@ export async function POST(req: NextRequest) {
     }
 
     const result = await checkInPatient({
-      nationalId: body.nationalId,
+      nationalId: body.nationalId || undefined,
+      mrn: body.nationalId ? undefined : body.mrn || undefined,
+      triageLevel: body.triageLevel,
       patientId: body.patientId,
       encounterType: body.encounterType ?? "outpatient",
       reason: body.reason,
@@ -52,7 +54,7 @@ export async function POST(req: NextRequest) {
     if (!result.ok) return fail(result.error, 400);
 
     return ok(
-      { visitId: result.visitId, patientId: body.patientId, mode: result.mode },
+      { visitId: result.visitId, patientId: body.patientId, mode: result.mode, mrn: result.mrn, newFile: result.newFile },
       { status: result.mode === "walk-in" ? 201 : 200, message: result.mode === "already" ? "Already checked in today" : "Patient checked in" }
     );
   } catch (err) {

@@ -15,7 +15,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
       return fail("This patient has no visit at your facility. Check them in by national ID to open their record.", 403);
     }
 
-    const [chart, visitsHere] = await Promise.all([
+    const [chart, visitsHere, file] = await Promise.all([
       getPatientChart(params.id),
       // Visits at this facility that a new result can be attached to
       query(
@@ -26,12 +26,14 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
          ORDER BY a.scheduled_at DESC LIMIT 20`,
         [params.id, staff.facilityId]
       ),
+      query<{ mrn: string; registered_at: string }>(
+        `SELECT mrn, registered_at FROM facility_patients WHERE patient_id = $1 AND facility_id = $2`, [params.id, staff.facilityId]),
     ]);
     if (!chart) return fail("Patient not found", 404);
 
     await logAudit(session.user.id, "VIEW_PATIENT_CHART", "patients", params.id, req, { facilityId: staff.facilityId, as: "facility" });
 
-    return ok({ ...chart, visitsHere: visitsHere.rows, viewerFacilityId: staff.facilityId, viewerFacilityName: staff.facilityName });
+    return ok({ ...chart, file: file.rows[0] ?? null, visitsHere: visitsHere.rows, viewerFacilityId: staff.facilityId, viewerFacilityName: staff.facilityName });
   } catch (err) {
     console.error("Hospital patient chart error:", err);
     return fail("Server error", 500);

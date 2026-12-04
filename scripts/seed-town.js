@@ -121,6 +121,22 @@ const FACILITY_ADMINS = [
   ["RAF-SHF", "admin.shf", "Laith", "Al-Asadi", "male", "Hospital manager"],
 ];
 
+// Specialty outpatient clinics at the hospitals, so the registration desk can
+// send a patient to the clinic they ask for ("I want the eye doctor").
+// Fixed values, no randomness: adding them doesn't change the town's history.
+const CLINIC_DOCTORS = [
+  ["Saif", "Al-Mamouri", "male", "Ophthalmology", "RAF-GTH"],
+  ["Asmaa", "Al-Jumaili", "female", "Ophthalmology", "RAF-GTH"],
+  ["Hayder", "Al-Shimmari", "male", "ENT (Otolaryngology)", "RAF-GTH"],
+  ["Nawal", "Al-Daraji", "female", "Dermatology", "RAF-GTH"],
+  ["Firas", "Al-Rikabi", "male", "Urology", "RAF-GTH"],
+  ["Ghufran", "Al-Taie", "female", "Neurology", "RAF-GTH"],
+  ["Ayat", "Al-Khalidi", "female", "ENT (Otolaryngology)", "RAF-MCH"],
+  ["Muhannad", "Al-Ani", "male", "Ophthalmology", "RAF-SHF"],
+  ["Riyam", "Al-Sudani", "female", "ENT (Otolaryngology)", "RAF-SHF"],
+  ["Qusay", "Al-Hamdani", "male", "Cardiology", "RAF-SHF"],
+];
+
 // ─── Residents ───────────────────────────────────────────────────────────────
 const MALE = ["Mohammed", "Ali", "Hussein", "Hassan", "Ahmed", "Omar", "Abbas", "Mustafa", "Haider", "Karrar", "Sajjad", "Murtadha", "Yousif", "Ibrahim", "Kadhim", "Jabbar", "Saad", "Qasim", "Muntadhar", "Ammar", "Zaid", "Bilal", "Hamza", "Taha"];
 const FEMALE = ["Fatima", "Zainab", "Maryam", "Noor", "Huda", "Sara", "Aya", "Rusul", "Ruqaya", "Zahraa", "Hawraa", "Shahad", "Duaa", "Ban", "Iman", "Israa", "Amal", "Suha", "Layla", "Hiba", "Tabarak", "Fadak", "Basma", "Wafaa"];
@@ -168,6 +184,8 @@ async function main() {
       await q(`DELETE FROM users WHERE id = ANY($1)`, [townUsers]); // cascades doctors, availability, notifications, messages
       console.log(`   removed previous run (${townUsers.length} users, ${townAppts.length} visits)`);
     }
+    // Hospital file numbers restart after the files of removed residents are gone
+    await q(`UPDATE facilities f SET mrn_seq = COALESCE((SELECT MAX(substring(fp.mrn from '(\\d+)$')::int) FROM facility_patients fp WHERE fp.facility_id = f.id), 0)`);
 
     // ── 2. Facilities (upsert by code so ids stay stable across runs) ────────
     const fac = {};
@@ -242,6 +260,28 @@ async function main() {
       facilityAdmins.push({ email, facility: fac[code].name });
     }
     console.log(`   ${facilityAdmins.length} hospital system accounts`);
+
+    // ── 3c. Specialty clinic doctors (kept out of the visit history above)
+    const clinicDoctors = [];
+    for (const [idx, [first, last, gender, spec, code]] of CLINIC_DOCTORS.entries()) {
+      const email = `dr.${first}.${last.replace("Al-", "")}@${DOMAIN}`.toLowerCase();
+      const u = await q(
+        `INSERT INTO users (national_id, email, phone, password_hash, first_name, last_name, date_of_birth, gender, role, is_verified, district)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'doctor',TRUE,$9) RETURNING id`,
+        [`19${String(70000100 + idx).padStart(10, "0")}`, email, `+964770901${String(idx).padStart(4, "0")}`, hash, first, last,
+         `${1972 + idx}-0${(idx % 9) + 1}-1${idx % 9}`, gender, fac[code].district]
+      );
+      const d = await q(
+        `INSERT INTO doctors (user_id, specialization, license_number, hospital, facility_id, bio, fee, experience_years, education, telemedicine, in_person, rating, languages)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,FALSE,TRUE,$10,ARRAY['Arabic','English']) RETURNING id`,
+        [u.rows[0].id, spec, `IQ-MOH-CLN-${String(100 + idx)}`, fac[code].name, fac[code].id, `${spec} outpatient clinic at ${fac[code].name}.`,
+         fac[code].own === "private" ? 35 : 10, 6 + idx, `MBChB, University of Babylon · Iraqi Board in ${spec.replace(/ \(.*\)/, "")}`, (4.3 + (idx % 6) / 10).toFixed(1)]
+      );
+      await q(`INSERT INTO doctor_availability (doctor_id, day_of_week, start_time, end_time, slot_mins)
+               SELECT $1, dow, '08:00', '14:00', 20 FROM generate_series(0, 4) AS dow`, [d.rows[0].id]);
+      clinicDoctors.push({ userId: u.rows[0].id, doctorId: d.rows[0].id, spec, facility: code, name: `${first} ${last}`, email });
+    }
+    console.log(`   ${clinicDoctors.length} specialty clinic doctors`);
 
     // ── 4. Visit helper: one appointment + its records, all stamped with the facility
     const takenSlots = new Set();
@@ -763,6 +803,14 @@ async function main() {
       }
       console.log("   Sara placed in Hay Al-Jamiaa with a cross-facility ER episode, an admission, screening and upcoming visits");
     }
+
+    doctors.push(...clinicDoctors); // listed with the other logins below
+
+    // Everyone already seen at a facility gets a hospital file there (the
+    // backfill at the end of schema.sql), numbered in order of first visit.
+    await q(require("fs").readFileSync(require("path").join(__dirname, "..", "src", "lib", "db", "schema.sql"), "utf8"));
+    const files = await q(`SELECT COUNT(*)::int AS n FROM facility_patients`);
+    console.log(`   ${files.rows[0].n} hospital files (medical record numbers)`);
 
     await q("COMMIT");
 

@@ -6,7 +6,7 @@ import { ChevronLeft, ChevronRight, Siren, BedDouble, Stethoscope, Video, FlaskC
 
 interface Visit {
   id: string; patient_id: string; scheduled_at: string; status: string; reason: string; encounter_type: string | null; type: string;
-  checked_in_at: string | null; first_name: string; last_name: string; gender: string; age: number;
+  checked_in_at: string | null; queue_number: number | null; triage_level: string | null; first_name: string; last_name: string; gender: string; age: number;
   doctor_first_name: string; doctor_last_name: string; specialization: string; lab_count: number; imaging_count: number;
 }
 
@@ -105,7 +105,8 @@ export default function HospitalVisitsPage() {
                   <td className="px-4 py-3 text-slate-600">Dr. {v.doctor_last_name}<div className="text-xs text-slate-400">{v.specialization}</div></td>
                   <td className="px-4 py-3">
                     <span className={`text-xs rounded-full px-2 py-0.5 ${STATUS[v.status] || "bg-slate-100"}`}>{v.status}</span>
-                    {v.checked_in_at && <div className="text-[11px] text-emerald-700 mt-0.5">Arrived {format(new Date(v.checked_in_at), "HH:mm")}</div>}
+                    {v.checked_in_at && <div className="text-[11px] text-emerald-700 mt-0.5">Arrived {format(new Date(v.checked_in_at), "HH:mm")}{v.queue_number ? ` · No. ${v.queue_number}` : ""}</div>}
+                    {v.triage_level && <div className={`text-[11px] font-medium ${v.triage_level === "red" ? "text-red-600" : v.triage_level === "yellow" ? "text-amber-600" : "text-emerald-600"}`}>Triage {v.triage_level}</div>}
                   </td>
                 </tr>
               ))}

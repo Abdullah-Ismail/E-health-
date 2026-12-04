@@ -5,7 +5,7 @@ import { format } from "date-fns";
 import { Search, AlertCircle, ChevronRight, Network, ContactRound, Siren } from "lucide-react";
 
 interface Patient {
-  id: string; first_name: string; last_name: string; gender: string; national_id: string; district: string | null; age: number;
+  id: string; first_name: string; last_name: string; gender: string; national_id: string; mrn: string | null; district: string | null; age: number;
   last_visit: string | null; next_visit: string | null; visits_here: number; had_emergency: boolean; other_facilities: number; allergy_count: number;
 }
 
@@ -35,12 +35,12 @@ export default function HospitalPatientsPage() {
             Patients with a visit at your facility. Open one to see their national record and add lab or imaging results.
           </p>
         </div>
-        <Link href="/hospital/check-in" className="btn-secondary text-sm"><ContactRound className="w-4 h-4" /> New patient? Check in by national ID</Link>
+        <Link href="/hospital/check-in" className="btn-secondary text-sm"><ContactRound className="w-4 h-4" /> New patient? Registration desk</Link>
       </div>
 
       <div className="relative mb-5 max-w-sm">
         <Search className="absolute left-3 top-2.5 w-4 h-4 text-slate-400" />
-        <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Name or national ID…"
+        <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Name, national ID or file number…"
           className="w-full rounded-xl border border-slate-200 pl-9 pr-4 py-2.5 text-sm outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-400" />
       </div>
 
@@ -57,7 +57,7 @@ export default function HospitalPatientsPage() {
               <div className="flex-1 min-w-0">
                 <div className="font-semibold text-slate-900 truncate">{p.first_name} {p.last_name}</div>
                 <div className="text-xs text-slate-500 capitalize">{p.age} yrs · {p.gender}{p.district ? ` · ${p.district}` : ""}</div>
-                <div className="text-[11px] text-slate-400 font-mono">{groupId(p.national_id)}</div>
+                <div className="text-[11px] text-slate-400 font-mono">{groupId(p.national_id)}{p.mrn ? <span className="text-indigo-600"> · {p.mrn}</span> : ""}</div>
                 <div className="text-xs text-slate-400 mt-0.5">
                   {p.visits_here} visit{p.visits_here !== 1 ? "s" : ""} here
                   {p.last_visit ? ` · last ${format(new Date(p.last_visit), "d MMM yyyy")}` : ""}

@@ -13,17 +13,33 @@ const nationalIdField = z
 
 export const hospitalCheckInSchema = z
   .object({
-    nationalId: nationalIdField,
     patientId: z.string().uuid(),
+    // Identity check at the desk: the national card, or the hospital card (file number)
+    nationalId: nationalIdField.optional(),
+    mrn: z.string().trim().max(30).optional().or(z.literal("")),
     encounterType: z.enum(["outpatient", "emergency"]).default("outpatient"),
+    triageLevel: z.enum(["red", "yellow", "green"]).optional(),
     reason: trimmed(500),
     appointmentId: z.string().uuid().optional().or(z.literal("")),
     doctorId: z.string().uuid().optional().or(z.literal("")),
   })
+  .refine((d) => !!d.nationalId || !!d.mrn, {
+    message: "Type the national ID from the patient's card, or their hospital file number",
+    path: ["nationalId"],
+  })
   .refine((d) => !!d.appointmentId || !!d.doctorId, {
     message: "Choose the doctor who will see this walk-in patient",
     path: ["doctorId"],
+  })
+  .refine((d) => d.encounterType !== "emergency" || !!d.triageLevel, {
+    message: "Choose a triage colour for an emergency patient",
+    path: ["triageLevel"],
   });
+
+export const deskSearchSchema = z.union([
+  z.object({ q: z.string().trim().min(1, "Type something to search").max(100) }),
+  z.object({ patientId: z.string().uuid() }),
+]);
 
 // ─── Recording test results into the national record ────────────────────────
 
