@@ -24,9 +24,9 @@ export function signToken(payload: { userId: string; role: string }, rememberMe 
   return jwt.sign(payload, JWT_SECRET, { expiresIn });
 }
 
-export function verifyToken(token: string): { userId: string; role: string } | null {
+export function verifyToken(token: string): { userId: string; role: string; iat?: number } | null {
   try {
-    return jwt.verify(token, JWT_SECRET) as { userId: string; role: string };
+    return jwt.verify(token, JWT_SECRET) as { userId: string; role: string; iat?: number };
   } catch {
     return null;
   }
@@ -59,6 +59,7 @@ interface UserRow {
   fhir_patient_id: string | null;
   stripe_customer_id: string | null;
   created_at: string;
+  sessions_valid_after?: string | null;
 }
 
 export function mapUserRow(row: UserRow): User {
@@ -94,12 +95,16 @@ export async function getSession(): Promise<AuthSession | null> {
     `SELECT id, national_id, email, phone, first_name, last_name,
             date_of_birth, gender, blood_type, role, avatar_url,
             emergency_contact_name, emergency_contact_phone,
-            fhir_patient_id, stripe_customer_id, created_at
-     FROM users WHERE id = $1`,
+            fhir_patient_id, stripe_customer_id, created_at, sessions_valid_after
+     FROM users WHERE id = $1 AND account_status = 'active'`,
     [payload.userId]
   );
 
+  // A deactivated or closed account has no session, so signing out everywhere is immediate
   if (!result.rows[0]) return null;
+  // "Log out from all devices" ends every session signed before it (iat is in whole seconds)
+  const after = result.rows[0].sessions_valid_after;
+  if (after && (payload.iat ?? 0) * 1000 < Math.floor(new Date(after).getTime() / 1000) * 1000) return null;
   const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
   const me = mapUserRow(result.rows[0]);
 

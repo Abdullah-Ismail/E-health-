@@ -232,6 +232,30 @@ Modelled on e-Nabız's privacy settings and access details log.
 - `logAudit()` stores the patient each entry is about (`audit_logs.patient_id`); pass
   `{ patientId }` in the metadata for any new route that touches a patient.
 
+### Sharing, protected sections and account control
+
+Modelled on e-Nabız's *Paylaşımlarım* (sharing) and *Güvenlik Ayarları* (security settings). Checked by `scripts/e2e/patient-control.mjs`.
+
+- **Sharing** (`/dashboard/sharing`, `src/lib/sharing.ts`): the patient picks categories (visits,
+  tests, prescriptions, allergies …), an optional date range, and *temporary* (1, 3, 7 or 30 days)
+  or *ongoing* (until stopped). Either a link anyone can open (`/share/<token>`, only a SHA-256
+  hash is stored, so it is shown once) or a share with one eHealth account holder by national ID
+  (appears under their *Shared with me*, opens only when they are signed in). Each opening is
+  counted and written to the patient's access log; the patient can stop a share at any time.
+- **Protected sections** (`src/lib/section-lock.ts`): the patient can ask for an SMS code before
+  visits, diseases, tests, reports, radiology, pathology, discharge summaries or screening open.
+  One code opens them for 15 minutes in that browser (`ehealth_unlock` cookie); the pages and
+  their APIs (HTTP 423) both check. For a parent viewing a child, the code goes to the parent.
+- **Hide my name on waiting-room screens**: the new hospital page `/hospital/screen` (for a TV in
+  the hall) shows ticket, clinic and "Sara A.", or "S*** A***" for patients who chose to hide it.
+- **Log out from all devices** (Settings): ends every other session (`users.sessions_valid_after`).
+  The access log also shows the IP address of each entry.
+- **Deactivate / close the account** (Settings, needs an SMS code): both make the record count as
+  sharing level *Nobody* (emergency access only) and sign the patient out. A deactivated account
+  comes back when the patient signs in with an SMS code; a closed one ends all shares and can only
+  be reopened at a registration desk after the clerk types the number from the ID card. Hospitals
+  keep adding results either way, because the national record is kept.
+
 ## End-to-end checks
 
 With the dev server running and the seeds loaded (`npm run db:seed && npm run db:seed-town`):

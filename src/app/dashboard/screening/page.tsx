@@ -5,6 +5,8 @@ import { getSession } from "@/lib/auth";
 import { getDiseases, getScreenings } from "@/lib/portal";
 import { STATUS_LABEL, screeningStatus, type ScreeningStatus } from "@/lib/screening";
 import { FacilityTag, PageHeader, fmtDate } from "@/components/portal-ui";
+import SectionLock from "@/components/SectionLock";
+import { isSectionLocked, SECTION_LABELS } from "@/lib/section-lock";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +22,7 @@ const ORDER: ScreeningStatus[] = ["overdue", "due", "due_soon", "up_to_date", "m
 export default async function ScreeningPage() {
   const session = await getSession();
   if (!session) redirect("/login");
+  if (await isSectionLocked(session, "screening")) return <SectionLock title={SECTION_LABELS.screening} />;
   const u = session.user;
   const [rows, dx] = await Promise.all([getScreenings(u.id), getDiseases(u.id)]);
   const programs = screeningStatus(u.dateOfBirth, u.gender, rows, dx).sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status));

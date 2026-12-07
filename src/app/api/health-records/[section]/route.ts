@@ -6,6 +6,11 @@ import {
   getVisits, getUpcoming, getFamilyPhysician, getImaging, getPathology, getEpicrises, getReports, getScreenings, getDiseases,
 } from "@/lib/portal";
 import { screeningStatus } from "@/lib/screening";
+import { isSectionLocked, LOCKED_ERROR, type LockableSection } from "@/lib/section-lock";
+
+const SECTION_LOCK: Record<string, LockableSection> = {
+  visits: "visits", imaging: "radiology", pathology: "pathology", epicrisis: "epicrisis", reports: "reports", screenings: "screening",
+};
 
 // GET /api/health-records/{visits|upcoming|family-physician|imaging|pathology|epicrisis|reports|screenings}
 // The patient's own national-record sections (the portal pages render the same data server-side).
@@ -14,6 +19,8 @@ export async function GET(req: NextRequest, { params }: { params: { section: str
     const session = await getSession();
     if (!session) return fail("Unauthorized", 401);
     const uid = session.user.id;
+    const lockAs = SECTION_LOCK[params.section];
+    if (lockAs && (await isSectionLocked(session, lockAs))) return fail(LOCKED_ERROR, 423);
 
     let data: unknown;
     switch (params.section) {

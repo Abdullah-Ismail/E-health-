@@ -3,6 +3,8 @@ import { HeartPulse } from "lucide-react";
 import { getSession } from "@/lib/auth";
 import { getDiseases, type DiseaseRow } from "@/lib/portal";
 import { EmptyState, FacilityTag, PageHeader, Pill, fmtDate } from "@/components/portal-ui";
+import SectionLock from "@/components/SectionLock";
+import { isSectionLocked, SECTION_LABELS } from "@/lib/section-lock";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +17,7 @@ const GROUPS: { key: string; title: string; hint: string; tone: "red" | "amber" 
 export default async function DiseasesPage() {
   const session = await getSession();
   if (!session) redirect("/login");
+  if (await isSectionLocked(session, "diseases")) return <SectionLock title={SECTION_LABELS.diseases} />;
   const rows = await getDiseases(session.user.id);
 
   return (

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Settings, Camera, KeyRound } from "lucide-react";
 import type { User } from "@/types";
 import TwoStepCard from "@/components/TwoStepCard";
+import AccountCard from "@/components/AccountCard";
 
 const BLOOD_TYPES = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
 
@@ -165,6 +166,7 @@ export default function SettingsPage() {
       </form>
 
       <TwoStepCard />
+      <AccountCard />
     </div>
   );
 }

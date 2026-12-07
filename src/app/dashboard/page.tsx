@@ -6,6 +6,7 @@ import {
   Pill, Settings, ShieldCheck, Siren, Stethoscope, TrendingUp, HeartPulse, type LucideIcon,
 } from "lucide-react";
 import { getSession } from "@/lib/auth";
+import { closedSections } from "@/lib/section-lock";
 import { query } from "@/lib/db";
 import { getDiseases, getFamilyPhysician, getScreenings, getUpcoming, getVisits } from "@/lib/portal";
 import { screeningStatus } from "@/lib/screening";
@@ -22,8 +23,9 @@ export default async function HomePage() {
   const uid = u.id;
   const t = getT();
 
+  const closed = await closedSections(session); // protected sections stay hidden here too until unlocked
   const [visits, upcoming, family, diseases, screenings, vitals, meds, alerts] = await Promise.all([
-    getVisits(uid, { limit: 4 }),
+    closed.has("visits") ? Promise.resolve([]) : getVisits(uid, { limit: 4 }),
     getUpcoming(uid, 20),
     getFamilyPhysician(uid),
     getDiseases(uid),
@@ -37,7 +39,7 @@ export default async function HomePage() {
   ]);
 
   const screeningDue = screeningStatus(u.dateOfBirth, u.gender, screenings, diseases).filter((s) => s.status === "overdue" || s.status === "due");
-  const conditions = [...diseases].reverse().filter((d) => d.status !== "resolved") // oldest first, so "since" is the first diagnosis
+  const conditions = closed.has("diseases") ? [] : [...diseases].reverse().filter((d) => d.status !== "resolved") // oldest first, so "since" is the first diagnosis
     .filter((d, i, arr) => arr.findIndex((x) => x.description === d.description) === i).slice(0, 5);
 
   const v = vitals.rows[0];

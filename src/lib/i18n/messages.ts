@@ -72,6 +72,7 @@ const en = {
   "nav.section.privacy": "Privacy & family",
   "nav.privacy": "Who can see my record",
   "nav.accessLog": "Who opened my record",
+  "nav.sharing": "Sharing",
   "nav.family": "Family",
   "nav.section.services": "Services",
   "nav.appointments": "Appointments",
@@ -126,6 +127,7 @@ const en = {
   "hospital.family": "Family links",
   "hospital.doctors": "Doctors",
   "hospital.integrations": "Integrations",
+  "hospital.screen": "Waiting-room screen",
 
   "pharmacy.subtitle": "eHealth pharmacy",
 };
@@ -197,6 +199,7 @@ const ar: Dict = {
   "nav.section.privacy": "الخصوصية والعائلة",
   "nav.privacy": "من يمكنه رؤية سجلي",
   "nav.accessLog": "من فتح سجلي",
+  "nav.sharing": "المشاركة",
   "nav.family": "العائلة",
   "nav.section.services": "الخدمات",
   "nav.appointments": "المواعيد",
@@ -251,6 +254,7 @@ const ar: Dict = {
   "hospital.family": "روابط العائلة",
   "hospital.doctors": "الأطباء",
   "hospital.integrations": "الربط مع الأنظمة",
+  "hospital.screen": "شاشة قاعة الانتظار",
 
   "pharmacy.subtitle": "صيدلية الصحة الإلكترونية",
 };
@@ -319,6 +323,7 @@ const ckb: Dict = {
   "nav.section.privacy": "تایبەتمەندی و خێزان",
   "nav.privacy": "کێ دەتوانێت تۆمارەکەم ببینێت",
   "nav.accessLog": "کێ تۆمارەکەمی کردەوە",
+  "nav.sharing": "هاوبەشکردن",
   "nav.family": "خێزان",
   "nav.section.services": "خزمەتگوزارییەکان",
   "nav.appointments": "کاتی چاوپێکەوتن",
@@ -373,6 +378,7 @@ const ckb: Dict = {
   "hospital.family": "بەستەری خێزان",
   "hospital.doctors": "پزیشکەکان",
   "hospital.integrations": "بەستنەوە بە سیستەمەکان",
+  "hospital.screen": "شاشەی هۆڵی چاوەڕوانی",
 
   "pharmacy.subtitle": "دەرمانخانەی تەندروستی ئەلیکترۆنی",
 };

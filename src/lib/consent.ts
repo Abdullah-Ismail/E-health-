@@ -42,9 +42,12 @@ export const SHARING_LABELS: Record<SharingLevel, { title: string; body: string 
 
 export const EMERGENCY_HOURS = 4;
 
+/** The patient's choice. A deactivated or closed account counts as "none" (emergency access only). */
 export async function getSharingLevel(patientId: string): Promise<SharingLevel> {
-  const r = await query<{ record_sharing: SharingLevel }>("SELECT record_sharing FROM users WHERE id = $1", [patientId]);
-  return r.rows[0]?.record_sharing ?? "all_care";
+  const r = await query<{ record_sharing: SharingLevel; account_status: string }>("SELECT record_sharing, account_status FROM users WHERE id = $1", [patientId]);
+  const row = r.rows[0];
+  if (row && row.account_status !== "active") return "none";
+  return row?.record_sharing ?? "all_care";
 }
 
 /** Does this user hold unexpired emergency access to the patient's record? */
@@ -136,6 +139,8 @@ export const ACCESS_ACTION_LABELS: Record<string, string> = {
   FHIR_READ: "A hospital system read your record",
   FHIR_WRITE: "A hospital system added to your record",
   GUARDIAN_VIEW: "A parent or guardian opened your record",
+  SHARE_VIEWED: "Opened a part of your record you shared",
+  REACTIVATE_ACCOUNT: "Reopened your account at the registration desk",
 };
 
 /**

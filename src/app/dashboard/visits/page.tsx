@@ -6,6 +6,8 @@ import { getSession } from "@/lib/auth";
 import { getVisits } from "@/lib/portal";
 import { EmptyState, EncounterBadge, PageHeader, Pill as Tag } from "@/components/portal-ui";
 import OpenFromHash from "@/components/OpenFromHash";
+import SectionLock from "@/components/SectionLock";
+import { isSectionLocked, SECTION_LABELS } from "@/lib/section-lock";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +21,7 @@ const FILTERS = [
 export default async function VisitsPage({ searchParams }: { searchParams: { type?: string } }) {
   const session = await getSession();
   if (!session) redirect("/login");
+  if (await isSectionLocked(session, "visits")) return <SectionLock title={SECTION_LABELS.visits} />;
   const type = FILTERS.some((f) => f.key === searchParams.type) ? searchParams.type : "";
   const visits = await getVisits(session.user.id, { encounter: type || undefined });
   const facilities = new Set(visits.map((v) => v.facility_name).filter(Boolean)).size;

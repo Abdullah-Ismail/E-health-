@@ -276,16 +276,18 @@ export interface DeskIdentity {
   nationalId: string;
   nationalIdRevealed: boolean;
   mrn: string | null;      // this facility's file number, if the patient has one
+  accountStatus: "active" | "deactivated" | "closed";
 }
 
 async function deskIdentities(facilityId: string, where: string, params: unknown[], reveal: (r: { mrn: string | null }) => boolean, limit = 10) {
   const r = await query<{
     id: string; national_id: string; first_name: string; last_name: string; gender: string; date_of_birth: string;
     age: number; district: string | null; phone: string | null; family_doctor: string | null; family_facility: string | null; mrn: string | null;
+    account_status: DeskIdentity["accountStatus"];
   }>(
     `SELECT u.id, u.national_id, u.first_name, u.last_name, u.gender, to_char(u.date_of_birth, 'YYYY-MM-DD') AS date_of_birth,
             u.district, u.phone, EXTRACT(YEAR FROM AGE(u.date_of_birth))::int AS age,
-            fu.first_name || ' ' || fu.last_name AS family_doctor, ff.name AS family_facility, fp.mrn
+            fu.first_name || ' ' || fu.last_name AS family_doctor, ff.name AS family_facility, fp.mrn, u.account_status
      FROM users u
      LEFT JOIN doctors fd ON fd.id = u.family_doctor_id
      LEFT JOIN users fu ON fu.id = fd.user_id
@@ -304,6 +306,7 @@ async function deskIdentities(facilityId: string, where: string, params: unknown
       nationalId: show ? formatNationalId(p.national_id) : `•••• •••• ${p.national_id.slice(-4)}`,
       nationalIdRevealed: show,
       mrn: p.mrn,
+      accountStatus: p.account_status,
     };
   });
 }
@@ -344,4 +347,31 @@ export async function deskSearch(facilityId: string, raw: string):
 export async function deskIdentityById(facilityId: string, patientId: string) {
   const rows = await deskIdentities(facilityId, "u.id = $2", [patientId], (r) => !!r.mrn, 1);
   return rows[0] ?? null;
+}
+
+/**
+ * How a patient's name appears on a waiting-room screen: first name and last initial
+ * ("Sara A."), or initials with stars ("S*** A***") when the patient asked to hide it.
+ */
+export function screenName(first: string, last: string, hide: boolean): string {
+  if (hide) return `${(first[0] ?? "").toUpperCase()}*** ${(last[0] ?? "").toUpperCase()}***`;
+  return `${first} ${(last[0] ?? "").toUpperCase()}.`;
+}
+
+/** Patients waiting today at a facility, for the waiting-room screen (no record data, names masked as chosen). */
+export async function waitingRoomQueue(facilityId: string) {
+  const r = await query<{ id: string; queue_number: number | null; first_name: string; last_name: string; hide_name_on_screens: boolean;
+    specialization: string; encounter_type: string; triage_level: string | null; checked_in_at: string }>(
+    `SELECT a.id, a.queue_number, p.first_name, p.last_name, p.hide_name_on_screens, d.specialization,
+            COALESCE(a.encounter_type, 'outpatient') AS encounter_type, a.triage_level, a.checked_in_at
+     FROM appointments a JOIN users p ON p.id = a.patient_id JOIN doctors d ON d.id = a.doctor_id
+     WHERE a.facility_id = $1 AND a.checked_in_at::date = CURRENT_DATE AND a.status IN ('pending','confirmed')
+     ORDER BY a.queue_number NULLS LAST, a.checked_in_at
+     LIMIT 60`,
+    [facilityId]
+  );
+  return r.rows.map((x) => ({
+    id: x.id, ticket: x.queue_number, name: screenName(x.first_name, x.last_name, x.hide_name_on_screens),
+    clinic: x.specialization, emergency: x.encounter_type === "emergency", triage: x.triage_level, since: x.checked_in_at,
+  }));
 }

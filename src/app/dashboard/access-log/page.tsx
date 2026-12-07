@@ -6,7 +6,7 @@ import { PageHeader, Pill, fmtDate } from "@/components/portal-ui";
 
 interface Row {
   id: string; action: string; label: string; created_at: string;
-  actor_name: string | null; actor_role: string | null; actor_detail: string | null; facility_name: string | null;
+  actor_name: string | null; actor_role: string | null; actor_detail: string | null; facility_name: string | null; ip_address: string | null;
   emergency: boolean; reason: string | null; report_status: string | null;
 }
 
@@ -70,7 +70,7 @@ export default function AccessLogPage() {
                     <div className="font-medium text-slate-900">{r.actor_name ?? "Hospital system"}</div>
                     <div className="text-xs text-slate-500">{[r.actor_role ? ROLE[r.actor_role] ?? r.actor_role : null, r.actor_detail].filter(Boolean).join(" · ")}</div>
                   </td>
-                  <td className="px-4 py-3 text-slate-600">{r.facility_name ?? "—"}</td>
+                  <td className="px-4 py-3 text-slate-600">{r.facility_name ?? "—"}{r.ip_address && <div className="text-xs text-slate-400">IP {r.ip_address}</div>}</td>
                   <td className="px-4 py-3">
                     <div className="flex flex-wrap items-center gap-2">
                       {r.emergency && <Pill tone="red"><Siren className="me-1 w-3 h-3" /> Emergency</Pill>}

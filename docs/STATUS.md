@@ -1,4 +1,4 @@
-# Status (updated 4 December 2026)
+# Status (updated 7 December 2026)
 
 See [CLAUDE.md](../CLAUDE.md) for the vision, views and how to run it.
 
@@ -18,6 +18,7 @@ See [CLAUDE.md](../CLAUDE.md) for the vision, views and how to run it.
 | #9 | Pharmacy view: find e-prescriptions by national ID, code or QR; partial dispensing |
 | #10 | FHIR R4 API for hospital and lab systems (API keys, Encounter, Observation, Condition, Immunization, AllergyIntolerance, Bundles) |
 | #11 | Arabic and Kurdish (Sorani) with right-to-left layout |
+| (this PR) | Patient control from e-Nabız: share parts of the record by link or with one account (temporary or ongoing), SMS code before protected sections, hidden name on a new waiting-room screen, log out from all devices, IP in the access log, deactivate / close account (reopened at a registration desk) |
 
 ## Test results so far (town simulator, 14-day runs)
 

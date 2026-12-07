@@ -4,12 +4,13 @@ import { usePathname } from "next/navigation";
 import { useT } from "@/lib/i18n/client";
 import type { MessageKey } from "@/lib/i18n/messages";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
-import { Hospital, LayoutDashboard, ContactRound, CalendarDays, Users, Stethoscope, LogOut, Baby, Plug } from "lucide-react";
+import { Hospital, LayoutDashboard, ContactRound, CalendarDays, Users, Stethoscope, LogOut, Baby, Plug, MonitorPlay } from "lucide-react";
 
 const nav = [
   { href: "/hospital",          icon: LayoutDashboard, label: "hospital.overview" as MessageKey },
   { href: "/hospital/check-in", icon: ContactRound,    label: "hospital.desk" as MessageKey },
   { href: "/hospital/visits",   icon: CalendarDays,    label: "hospital.visits" as MessageKey },
+  { href: "/hospital/screen",   icon: MonitorPlay,     label: "hospital.screen" as MessageKey },
   { href: "/hospital/patients", icon: Users,           label: "hospital.patients" as MessageKey },
   { href: "/hospital/family",   icon: Baby,            label: "hospital.family" as MessageKey },
   { href: "/hospital/doctors",  icon: Stethoscope,     label: "hospital.doctors" as MessageKey },

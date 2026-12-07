@@ -3,11 +3,13 @@ import { query } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { logAudit } from "@/lib/audit";
 import { ok, fail } from "@/lib/api";
+import { isSectionLocked, LOCKED_ERROR } from "@/lib/section-lock";
 
 export async function GET(req: NextRequest) {
   try {
     const session = await getSession();
     if (!session) return fail("Unauthorized", 401);
+    if (await isSectionLocked(session, "diseases")) return fail(LOCKED_ERROR, 423);
 
     const status = req.nextUrl.searchParams.get("status");
     const params: unknown[] = [session.user.id];

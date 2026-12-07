@@ -5,6 +5,8 @@ import { FlaskConical, LineChart } from "lucide-react";
 import { getSession } from "@/lib/auth";
 import { getLabs, type LabRow } from "@/lib/portal";
 import { EmptyState, FacilityTag, PageHeader } from "@/components/portal-ui";
+import SectionLock from "@/components/SectionLock";
+import { isSectionLocked, SECTION_LABELS } from "@/lib/section-lock";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +15,7 @@ const STATUS: Record<string, string> = { normal: "badge-normal", high: "badge-hi
 export default async function TestsPage() {
   const session = await getSession();
   if (!session) redirect("/login");
+  if (await isSectionLocked(session, "tests")) return <SectionLock title={SECTION_LABELS.tests} />;
   const labs = await getLabs(session.user.id);
 
   // Group by day + facility: one "order" per visit

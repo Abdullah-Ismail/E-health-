@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import {
   Heart, Home, ClipboardList, Pill, FileBadge, HeartPulse, FlaskConical, ScanLine, Microscope, FileText, Syringe, ShieldCheck,
   Calendar, Stethoscope, Video, MessageSquare, MessageCircle, Map, CreditCard, Bell, Settings, LogOut, PanelLeftClose, PanelLeftOpen,
-  Activity, X, Lock, History, Users, type LucideIcon,
+  Activity, X, Lock, History, Users, Share2, type LucideIcon,
 } from "lucide-react";
 
 import { useT } from "@/lib/i18n/client";
@@ -36,6 +36,7 @@ const sections: { title?: MessageKey; items: NavItem[] }[] = [
     items: [
       { href: "/dashboard/privacy",       icon: Lock,          label: "nav.privacy" },
       { href: "/dashboard/access-log",    icon: History,       label: "nav.accessLog" },
+      { href: "/dashboard/sharing",       icon: Share2,        label: "nav.sharing" },
       { href: "/dashboard/family",        icon: Users,         label: "nav.family" },
     ],
   },

@@ -11,7 +11,7 @@ import { clinicLabel, suggestClinics } from "@/lib/departments";
 interface Identity {
   id: string; firstName: string; lastName: string; gender: string; dateOfBirth: string; age: number;
   district: string | null; phoneMasked: string | null; familyDoctor: string | null; familyFacility: string | null;
-  nationalId: string; nationalIdRevealed: boolean; mrn: string | null;
+  nationalId: string; nationalIdRevealed: boolean; mrn: string | null; accountStatus?: "active" | "deactivated" | "closed";
 }
 interface Booking { id: string; scheduledAt: string; status: string; reason: string; checkedInAt: string | null; doctor: string; specialization: string }
 interface Selected { patient: Identity; hasAccess: boolean; bookings: Booking[] }
@@ -229,6 +229,11 @@ export default function HospitalCheckInPage() {
                 <button onClick={nextPatient} className="text-slate-400 hover:text-slate-600" aria-label="Clear"><X className="w-5 h-5" /></button>
               </div>
 
+              {p.accountStatus && p.accountStatus !== "active" && (
+                <ReopenAccount patientId={p.id} status={p.accountStatus} cardNumber={verifyNid}
+                  onDone={() => setSel((x) => x && { ...x, patient: { ...x.patient, accountStatus: "active" } })} />
+              )}
+
               {/* Step 2: identity */}
               <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 space-y-2">
                 <div className="flex items-center gap-2 text-sm font-medium text-amber-900"><ShieldCheck className="w-4 h-4" /> Check the card</div>
@@ -419,6 +424,28 @@ function TicketView({ t, onNext }: { t: Ticket & { newFile: boolean; mode: strin
         <Link href={`/hospital/patients/${t.patient_id}`} className="btn-secondary">Open record</Link>
         <button onClick={onNext} className="btn-primary bg-indigo-600 hover:bg-indigo-700 focus:ring-indigo-400"><ContactRound className="w-4 h-4" /> Next patient</button>
       </div>
+    </div>
+  );
+}
+
+/** Shown at the desk when the patient closed or deactivated their account: reopen it after the card check. */
+function ReopenAccount({ patientId, status, cardNumber, onDone }: { patientId: string; status: "deactivated" | "closed"; cardNumber: string; onDone: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  async function reopen() {
+    setBusy(true); setMsg("");
+    const d = await fetch("/api/hospital/reopen-account", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ patientId, nationalId: cardNumber }) }).then((r) => r.json());
+    setBusy(false);
+    if (d.success) { setMsg(d.message); onDone(); } else setMsg(d.fields?.nationalId ? "Type the card number below first; it must match." : d.error);
+  }
+  return (
+    <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-900">
+      <div className="font-medium">This patient {status === "closed" ? "closed" : "deactivated"} their eHealth account.</div>
+      <p className="mt-1 text-xs text-red-800">If they ask to open it again, check their national ID card, type its number in the box below, then reopen.</p>
+      <button className="mt-2 rounded-lg bg-red-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-red-700 disabled:opacity-50" onClick={reopen} disabled={busy || cardNumber.length !== 12}>
+        {busy ? "Reopening…" : "Reopen account"}
+      </button>
+      {msg && <p className="mt-2 text-xs">{msg}</p>}
     </div>
   );
 }

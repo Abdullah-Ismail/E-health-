@@ -6,7 +6,10 @@ const PUBLIC_PAGES = ["/", "/login", "/register"];
 // Auth endpoints must stay open; the Stripe webhook authenticates via signature.
 // /api/sim/ answers 404 unless SIM_MODE=true (see src/app/api/sim/roster).
 // /api/fhir/ authenticates with a facility API key (see src/lib/fhir/server.ts).
-const PUBLIC_API_PREFIXES = ["/api/auth/", "/api/billing/webhook", "/api/sim/", "/api/fhir/"];
+// /api/share/view/ is a patient's shared link (the token is the key; see src/lib/sharing.ts).
+const PUBLIC_API_PREFIXES = ["/api/auth/", "/api/billing/webhook", "/api/sim/", "/api/fhir/", "/api/share/view/"];
+// Pages that check access themselves: /share/<token> (shared link)
+const PUBLIC_PAGE_PREFIXES = ["/share/"];
 
 async function verifyJwt(token: string): Promise<{ userId: string; role: string } | null> {
   try {
@@ -28,6 +31,7 @@ export async function middleware(req: NextRequest) {
 
   if (
     PUBLIC_PAGES.includes(pathname) ||
+    PUBLIC_PAGE_PREFIXES.some((p) => pathname.startsWith(p)) ||
     PUBLIC_API_PREFIXES.some((p) => pathname.startsWith(p)) ||
     pathname.startsWith("/_next") ||
     pathname.startsWith("/favicon")

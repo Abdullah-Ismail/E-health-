@@ -51,7 +51,7 @@ export async function getPrivacyOverview(patientId: string) {
 export interface AccessLogRow {
   id: string; action: string; label: string; created_at: string;
   actor_name: string | null; actor_role: string | null; actor_detail: string | null; facility_name: string | null;
-  emergency: boolean; reason: string | null; report_status: string | null;
+  emergency: boolean; reason: string | null; report_status: string | null; ip_address: string | null;
 }
 
 /**
@@ -66,7 +66,7 @@ export async function getAccessLog(patientId: string, opts: { from?: string; to?
   if (opts.to) { params.push(opts.to); filter += ` AND l.created_at < ($${params.length}::date + 1)`; }
   params.push(Math.min(opts.limit ?? 300, 1000));
   const r = await query<Omit<AccessLogRow, "label">>(
-    `SELECT l.id, l.action, l.created_at,
+    `SELECT l.id, l.action, l.created_at, host(l.ip_address::inet) AS ip_address,
             COALESCE(u.first_name || ' ' || u.last_name, l.metadata->>'client') AS actor_name, COALESCE(u.role, CASE WHEN l.metadata ? 'clientId' THEN 'hospital_system' END) AS actor_role,
             COALESCE(d.specialization, fs.job_title) AS actor_detail,
             COALESCE(fm.name, fd.name, ff.name, l.metadata->>'client') AS facility_name,

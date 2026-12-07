@@ -18,11 +18,13 @@ export function maskPhone(phone: string) {
   return d.length > 6 ? `${d.slice(0, 4)} ••• ${d.slice(-3)}` : "•••";
 }
 
+export type OtpPurpose = "login" | "two_factor" | "unlock" | "account";
+
 export type IssueResult =
   | { ok: true; otpId: string; maskedPhone: string; expiresInSec: number; devCode?: string }
   | { ok: false; error: string; status: number };
 
-export async function issueOtp(user: { id: string; phone: string }, purpose: "login" | "two_factor", rememberMe = false): Promise<IssueResult> {
+export async function issueOtp(user: { id: string; phone: string }, purpose: OtpPurpose, rememberMe = false): Promise<IssueResult> {
   const recent = await query<{ wait: number }>(
     `SELECT CEIL(EXTRACT(EPOCH FROM (created_at + ($2 || ' seconds')::interval - NOW())))::int AS wait
      FROM otp_codes WHERE user_id = $1 AND created_at > NOW() - ($2 || ' seconds')::interval
@@ -43,23 +45,25 @@ export async function issueOtp(user: { id: string; phone: string }, purpose: "lo
   // Older unused codes for the same purpose stop working
   await query("UPDATE otp_codes SET used_at = NOW() WHERE user_id = $1 AND purpose = $2 AND id != $3 AND used_at IS NULL", [user.id, purpose, otpId]);
 
-  const sms = await sendSMS(user.phone, `Your eHealth code is ${code}. It expires in ${OTP_TTL_MIN} minutes. Never share it with anyone, including staff.`);
+  const what = purpose === "unlock" ? " to open a protected section" : purpose === "account" ? " to change your account" : "";
+  const sms = await sendSMS(user.phone, `Your eHealth code${what} is ${code}. It expires in ${OTP_TTL_MIN} minutes. Never share it with anyone, including staff.`);
   const dev = smsIsDevStub() && process.env.NODE_ENV !== "production";
   if (!sms.sent && !dev) return { ok: false, error: "We couldn't send the SMS. Try again in a minute.", status: 502 };
   return { ok: true, otpId, maskedPhone: maskPhone(user.phone), expiresInSec: OTP_TTL_MIN * 60, ...(dev ? { devCode: code } : {}) };
 }
 
 export type VerifyResult =
-  | { ok: true; userId: string; purpose: "login" | "two_factor"; rememberMe: boolean }
+  | { ok: true; userId: string; purpose: OtpPurpose; rememberMe: boolean }
   | { ok: false; error: string };
 
-export async function verifyOtp(otpId: string, code: string): Promise<VerifyResult> {
-  const r = await query<{ id: string; user_id: string; purpose: "login" | "two_factor"; code_hash: string; attempts: number; remember_me: boolean; expired: boolean; used_at: string | null }>(
+/** Check a code. With `expect`, a code issued for another purpose is refused without using a try. */
+export async function verifyOtp(otpId: string, code: string, expect?: OtpPurpose[]): Promise<VerifyResult> {
+  const r = await query<{ id: string; user_id: string; purpose: OtpPurpose; code_hash: string; attempts: number; remember_me: boolean; expired: boolean; used_at: string | null }>(
     `SELECT id, user_id, purpose, code_hash, attempts, remember_me, (expires_at < NOW()) AS expired, used_at FROM otp_codes WHERE id = $1`,
     [otpId]
   );
   const row = r.rows[0];
-  if (!row || row.used_at) return { ok: false, error: "This code is no longer valid. Ask for a new one." };
+  if (!row || row.used_at || (expect && !expect.includes(row.purpose))) return { ok: false, error: "This code is no longer valid. Ask for a new one." };
   if (row.expired) return { ok: false, error: "This code has expired. Ask for a new one." };
   if (row.attempts >= OTP_MAX_ATTEMPTS) return { ok: false, error: "Too many wrong codes. Ask for a new one." };
 

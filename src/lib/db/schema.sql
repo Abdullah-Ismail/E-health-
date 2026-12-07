@@ -685,3 +685,41 @@ ALTER TABLE vaccinations ADD COLUMN IF NOT EXISTS source_client_id UUID REFERENC
 ALTER TABLE allergies    ADD COLUMN IF NOT EXISTS source_client_id UUID REFERENCES fhir_clients(id) ON DELETE SET NULL;
 ALTER TABLE appointments ADD COLUMN IF NOT EXISTS source_client_id UUID REFERENCES fhir_clients(id) ON DELETE SET NULL;
 ALTER TABLE appointments ADD COLUMN IF NOT EXISTS external_id VARCHAR(100);
+
+-- ─── Patient control (modelled on e-Nabız "Paylaşımlarım" and "Güvenlik Ayarları") ───
+-- Share part of my record by link: chosen categories and date range, for a few days
+-- (temporary) or until I stop it (ongoing). Only a SHA-256 hash of the link token is kept.
+CREATE TABLE IF NOT EXISTS record_shares (
+  id                UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  patient_id        UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_by        UUID REFERENCES users(id) ON DELETE SET NULL,   -- a parent sharing a child's record
+  token_hash        TEXT NOT NULL UNIQUE,
+  recipient_label   VARCHAR(120),
+  recipient_user_id UUID REFERENCES users(id) ON DELETE CASCADE,   -- shared with one eHealth account holder
+  categories        TEXT[] NOT NULL,
+  data_from         DATE,
+  data_to           DATE,
+  mode              VARCHAR(12) NOT NULL CHECK (mode IN ('temporary','ongoing')),
+  expires_at        TIMESTAMPTZ,
+  created_at        TIMESTAMPTZ DEFAULT NOW(),
+  revoked_at        TIMESTAMPTZ,
+  view_count        INTEGER NOT NULL DEFAULT 0,
+  last_viewed_at    TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS idx_record_shares_patient   ON record_shares(patient_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_record_shares_recipient ON record_shares(recipient_user_id);
+
+-- Sections that need an SMS code before they open (e-Nabız asks for one before visits)
+ALTER TABLE users ADD COLUMN IF NOT EXISTS locked_sections TEXT[] NOT NULL DEFAULT '{}';
+-- Show my name as initials with asterisks on waiting-room screens
+ALTER TABLE users ADD COLUMN IF NOT EXISTS hide_name_on_screens BOOLEAN NOT NULL DEFAULT FALSE;
+-- active | deactivated (sign in again with an SMS code to come back) | closed (reopened only at a registration desk)
+ALTER TABLE users ADD COLUMN IF NOT EXISTS account_status VARCHAR(12) NOT NULL DEFAULT 'active';
+ALTER TABLE users DROP CONSTRAINT IF EXISTS users_account_status_check;
+ALTER TABLE users ADD CONSTRAINT users_account_status_check CHECK (account_status IN ('active','deactivated','closed'));
+ALTER TABLE users ADD COLUMN IF NOT EXISTS account_status_changed_at TIMESTAMPTZ;
+
+ALTER TABLE otp_codes DROP CONSTRAINT IF EXISTS otp_codes_purpose_check;
+ALTER TABLE otp_codes ADD CONSTRAINT otp_codes_purpose_check CHECK (purpose IN ('login','two_factor','unlock','account'));
+-- "Log out from all devices": sessions signed before this time stop working
+ALTER TABLE users ADD COLUMN IF NOT EXISTS sessions_valid_after TIMESTAMPTZ;
