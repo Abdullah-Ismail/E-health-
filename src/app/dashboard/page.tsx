@@ -10,6 +10,7 @@ import { closedSections } from "@/lib/section-lock";
 import { query } from "@/lib/db";
 import { getDiseases, getFamilyPhysician, getScreenings, getUpcoming, getVisits } from "@/lib/portal";
 import { screeningStatus } from "@/lib/screening";
+import { todaysDoses } from "@/lib/self-records";
 import { EncounterBadge } from "@/components/portal-ui";
 import MiniCalendar from "@/components/MiniCalendar";
 import { getT } from "@/lib/i18n/server";
@@ -24,7 +25,7 @@ export default async function HomePage() {
   const t = getT();
 
   const closed = await closedSections(session); // protected sections stay hidden here too until unlocked
-  const [visits, upcoming, family, diseases, screenings, vitals, meds, alerts] = await Promise.all([
+  const [visits, upcoming, family, diseases, screenings, vitals, meds, alerts, doses] = await Promise.all([
     closed.has("visits") ? Promise.resolve([]) : getVisits(uid, { limit: 4 }),
     getUpcoming(uid, 20),
     getFamilyPhysician(uid),
@@ -36,6 +37,7 @@ export default async function HomePage() {
        WHERE patient_id = $1 AND status = 'active' ORDER BY name, start_date DESC LIMIT 6`, [uid]),
     query<{ title: string; body: string | null; type: string }>(
       "SELECT title, body, type FROM notifications WHERE user_id = $1 AND read = FALSE ORDER BY created_at DESC LIMIT 2", [uid]),
+    todaysDoses(uid),
   ]);
 
   const screeningDue = screeningStatus(u.dateOfBirth, u.gender, screenings, diseases).filter((s) => s.status === "overdue" || s.status === "due");
@@ -241,6 +243,21 @@ export default async function HomePage() {
             <h2 className="font-semibold text-slate-900">{t("home.medications")}</h2>
             <Link href="/dashboard/prescriptions" className="text-xs font-medium text-health-600 hover:underline">Prescriptions</Link>
           </div>
+          {doses.length > 0 && (
+            <div className="mb-3 rounded-xl bg-blue-50/60 p-3" data-card="today-doses">
+              <div className="mb-1.5 flex items-center justify-between">
+                <span className="text-xs font-semibold text-blue-900">{t("home.todayDoses")}</span>
+                <Link href="/dashboard/medicines" className="text-xs font-medium text-health-600 hover:underline">{doses.filter((d) => d.taken).length}/{doses.length}</Link>
+              </div>
+              {doses.every((d) => d.taken) ? <p className="text-xs text-blue-900">{t("home.allTaken")}</p> : (
+                <ul className="space-y-1">
+                  {doses.filter((d) => !d.taken).slice(0, 4).map((d) => (
+                    <li key={d.reminderId + d.time} className="flex gap-2 text-xs text-slate-700"><span className="w-10 font-mono text-slate-500">{d.time}</span>{d.medicine}{d.dose && <span className="text-slate-400">{d.dose}</span>}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
           {meds.rows.length === 0 ? <p className="text-sm text-slate-500">No active medications.</p> : (
             <ul className="space-y-2.5">
               {meds.rows.map((m) => (

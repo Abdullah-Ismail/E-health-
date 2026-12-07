@@ -6,6 +6,8 @@ import { Calendar, Video, MapPin, Clock, Plus, X, Star, ChevronRight, Check, Hos
 import { format } from "date-fns";
 import { FACILITY_COLORS, FACILITY_TYPE_LABEL } from "@/components/town-shared";
 import type { PickerFacility } from "@/components/FacilityPickerMap";
+import VisitNote from "@/components/VisitNote";
+import PersonalAppointments from "@/components/PersonalAppointments";
 
 const FacilityPickerMap = dynamic(() => import("@/components/FacilityPickerMap"), {
   ssr: false,
@@ -16,7 +18,7 @@ interface ApptRow {
   id: string; type: string; status: string; scheduled_at: string; duration_mins: number;
   reason: string; doctor_id: string; doctor_first_name: string; doctor_last_name: string;
   specialization: string; hospital: string | null; review_count: number;
-  facility_name: string | null; facility_type: string | null;
+  facility_name: string | null; facility_type: string | null; patient_note?: string | null;
 }
 interface DoctorRow {
   id: string; first_name: string; last_name: string; specialization: string; hospital: string | null;
@@ -200,6 +202,7 @@ export default function AppointmentsPage() {
             <span className="flex items-center gap-1"><Clock className="w-3 h-3" />{format(new Date(a.scheduled_at), "HH:mm")}</span>
             <span>{a.type === "telemedicine" ? "Video call" : a.facility_name || a.hospital || "In person"}</span>
           </div>
+          {!isPast && a.status !== "cancelled" && <VisitNote appointmentId={a.id} initial={a.patient_note ?? null} />}
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${badge(a.status)}`}>{a.status}</span>
@@ -240,6 +243,8 @@ export default function AppointmentsPage() {
         {upcoming.length === 0 && <p className="text-sm text-slate-500">No upcoming appointments. Book one to get started.</p>}
         {upcoming.map(a => <ApptCard key={a.id} a={a} isPast={false} />)}
       </div>
+
+      <PersonalAppointments />
 
       <h2 className="font-semibold text-slate-700 mb-3">Past</h2>
       <div className="space-y-3">

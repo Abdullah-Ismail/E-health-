@@ -1,8 +1,10 @@
 "use client";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Menu, Bell, Siren, Users } from "lucide-react";
-import Sidebar from "@/components/Sidebar";
+import { usePathname } from "next/navigation";
+import { Menu, Bell, Siren, Users, Star } from "lucide-react";
+import Sidebar, { ALL_NAV_ITEMS } from "@/components/Sidebar";
+import PageSearch from "@/components/PageSearch";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { useT } from "@/lib/i18n/client";
 
@@ -20,10 +22,19 @@ export default function PortalShell({ user, actingAs, children }: {
   }
   const [mobileOpen, setMobileOpen] = useState(false);
   const close = useCallback(() => setMobileOpen(false), []);
+  const pathname = usePathname();
+  const [favorites, setFavorites] = useState<string[]>([]);
+  useEffect(() => { fetch("/api/user/favorites").then((r) => r.json()).then((d) => d.success && setFavorites(d.data)).catch(() => {}); }, []);
+  const pinnable = pathname !== "/dashboard" && ALL_NAV_ITEMS.some((n) => n.href === pathname);
+  const isFav = favorites.includes(pathname);
+  async function toggleFavorite() {
+    const d = await fetch("/api/user/favorites", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ href: pathname, favorite: !isFav }) }).then((r) => r.json());
+    if (d.success) setFavorites(d.data);
+  }
 
   return (
     <div className="flex min-h-screen bg-slate-50">
-      <Sidebar mobileOpen={mobileOpen} onClose={close} />
+      <Sidebar mobileOpen={mobileOpen} onClose={close} favorites={favorites} />
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-slate-200 bg-white/90 px-4 backdrop-blur sm:px-6">
           <button onClick={() => setMobileOpen(true)} className="lg:hidden rounded-lg p-2 text-slate-600 hover:bg-slate-100" aria-label="Open menu">
@@ -35,6 +46,13 @@ export default function PortalShell({ user, actingAs, children }: {
               {t("portal.nationalId")} •••• {user.nationalId.slice(-4)}{user.district ? ` · ${user.district}` : ""}
             </div>
           </div>
+          <PageSearch />
+          {pinnable && (
+            <button onClick={toggleFavorite} aria-pressed={isFav} title={t(isFav ? "portal.unfavorite" : "portal.favorite")} aria-label={t(isFav ? "portal.unfavorite" : "portal.favorite")}
+              className={`rounded-xl p-2 hover:bg-slate-100 ${isFav ? "text-amber-500" : "text-slate-400"}`}>
+              <Star className="w-5 h-5" fill={isFav ? "currentColor" : "none"} />
+            </button>
+          )}
           <Link href="/dashboard/emergency"
             className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100">
             <Siren className="w-3.5 h-3.5" /> {t("portal.emergency")}

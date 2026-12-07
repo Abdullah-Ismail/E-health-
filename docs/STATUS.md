@@ -18,7 +18,8 @@ See [CLAUDE.md](../CLAUDE.md) for the vision, views and how to run it.
 | #9 | Pharmacy view: find e-prescriptions by national ID, code or QR; partial dispensing |
 | #10 | FHIR R4 API for hospital and lab systems (API keys, Encounter, Observation, Condition, Immunization, AllergyIntolerance, Bundles) |
 | #11 | Arabic and Kurdish (Sorani) with right-to-left layout |
-| (this PR) | Patient control from e-Nabız: share parts of the record by link or with one account (temporary or ongoing), SMS code before protected sections, hidden name on a new waiting-room screen, log out from all devices, IP in the access log, deactivate / close account (reopened at a registration desk) |
+| #25 | Patient control from e-Nabız: share parts of the record by link or with one account (temporary or ongoing), SMS code before protected sections, hidden name on a new waiting-room screen, log out from all devices, IP in the access log, deactivate / close account (reopened at a registration desk) |
+| (this PR) | Records and self-care from e-Nabız: follow-up plan for chronic diseases, medication reminders and a side-effect diary, self-reported medicines, own documents, emergency notes, appointments booked elsewhere and visit notes, child growth percentiles (WHO), BMI and heart-risk calculators, tests by test, favorites and page search; doctors see what the patient wrote |
 
 ## Test results so far (town simulator, 14-day runs)
 
@@ -33,7 +34,8 @@ See [CLAUDE.md](../CLAUDE.md) for the vision, views and how to run it.
 - No **ministry dashboards** yet (national statistics, data-protection review screen for reported access-log entries).
 - No **PDF export** of the whole health record (individual prescriptions, invoices and certificates already have PDFs).
 - FHIR API uses API keys; **OAuth (SMART on FHIR) for FHIR** is still to do. Identifier systems are placeholders until the ministry gives official URIs.
-- No **mobile app** yet (web only).
+- No **mobile app** yet (web only), so medication reminders show in the portal and are not pushed to the phone. SMS reminders could reuse the SMS provider.
+- The follow-up plan and heart-risk estimate use international guideline defaults; they **need review by MoH clinicians** before real use.
 - LOINC/ATC catalogues are a starting subset, to be checked against official releases and MoH lists.
 - Production hardening: Redis for rate limiting and SSE, object storage for uploads, CSP, encryption at rest, pen-testing.
 

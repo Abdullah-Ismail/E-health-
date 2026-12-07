@@ -256,6 +256,38 @@ Modelled on e-Nabız's *Paylaşımlarım* (sharing) and *Güvenlik Ayarları* (s
   be reopened at a registration desk after the clerk types the number from the ID card. Hospitals
   keep adding results either way, because the national record is kept.
 
+### Looking after myself: records and self-care
+
+Modelled on e-Nabız's self-care pages, adapted for Iraq. Checked by `scripts/e2e/self-care.mjs`.
+Everything a patient (or a parent for a child) writes is shown to doctors under *Written by the
+patient* and labelled as not checked by a clinician (`src/lib/self-records.ts`, `/api/self/<kind>`).
+
+- **Follow-up plan** (`/dashboard/follow-up`, `src/lib/follow-up.ts`): for diabetes, high blood
+  pressure, high cholesterol, chronic kidney disease and asthma, the usual checks (HbA1c, blood
+  pressure, LDL, kidney function, weight, doctor's review), when each was last done and whether it
+  is due, worked out from labs, vitals and visits. Intervals are common guideline defaults; the
+  page says the doctor's plan wins.
+- **My medicines** (`/dashboard/medicines`): reminders with times of day and today's doses to tick
+  off (also on Home), a side-effect diary, and medicines nobody prescribed in the system (flagged
+  `self_reported`).
+- **My documents** (`/dashboard/documents`): upload outside results, letters and images (PNG, JPG,
+  GIF, WebP, PDF). Uploads are saved under `public/uploads` with random names, as before; use
+  object storage with signed links in production.
+- **Emergency notes** (on the Emergency page): short notes for emergency staff, e.g. "has a pacemaker".
+- **Appointments booked elsewhere** and **a note for an upcoming visit** (Appointments page).
+- **Child growth** (`/dashboard/growth`, `src/lib/growth.ts`): weight- and length/height-for-age
+  percentiles against the WHO Child Growth Standards (0 to 5 years, LMS method; tables in
+  `src/lib/growth-data.ts` from the WHO standards via the open pygrowup tables). Uses clinic
+  vitals and measurements a parent adds at home. The town seed now grows children over their
+  3 years of history.
+- **Health calculators** (`/dashboard/calculators`, `src/lib/risk.ts`): BMI, and a 10-year heart and
+  stroke risk from the Framingham 2008 model that uses BMI instead of cholesterol, filled in from
+  the latest vitals. Labelled as an estimate, not validated for Iraq.
+- **Tests by test**: `/dashboard/tests?view=by-test` groups every result of the same test with a
+  small trend line (the full trend charts are still under *Vitals & allergies*).
+- **Favorites and page search**: a star in the header pins the current page to the top of the menu
+  (`users.favorite_pages`, up to 12); *Find a page* in the header jumps to any portal page by name.
+
 ## End-to-end checks
 
 With the dev server running and the seeds loaded (`npm run db:seed && npm run db:seed-town`):

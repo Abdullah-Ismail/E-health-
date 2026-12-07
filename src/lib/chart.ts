@@ -54,7 +54,7 @@ export async function getPatientChart(patientId: string) {
     ),
     // Visit history across every facility, with what was recorded at each visit
     query(
-      `SELECT a.id, a.scheduled_at, a.status, a.reason, a.notes, a.encounter_type, a.type, a.checked_in_at,
+      `SELECT a.id, a.scheduled_at, a.status, a.reason, a.notes, a.patient_note, a.encounter_type, a.type, a.checked_in_at,
               f.id AS facility_id, f.name AS facility_name, f.type AS facility_type, f.ownership AS facility_ownership,
               d.specialization, u.first_name AS doctor_first_name, u.last_name AS doctor_last_name,
               COALESCE((SELECT json_agg(json_build_object('icd_code', dx.icd_code, 'description', dx.description))
@@ -98,7 +98,14 @@ export async function getPatientChart(patientId: string) {
   ]);
 
   if (!patient.rows[0]) return null;
+  // What the patient wrote themselves: shown to clinicians, always labelled as patient-entered
+  const [emergencyNotes, sideEffects, patientDocuments] = await Promise.all([
+    query("SELECT id, subject, body, updated_at FROM emergency_notes WHERE patient_id = $1 ORDER BY updated_at DESC", [patientId]),
+    query("SELECT id, medicine, effect, severity, started_on, ended_on, note FROM medication_side_effects WHERE patient_id = $1 ORDER BY started_on DESC LIMIT 20", [patientId]),
+    query("SELECT id, title, kind, document_date, file_url, file_type, note, created_at FROM patient_documents WHERE patient_id = $1 ORDER BY COALESCE(document_date, created_at::date) DESC LIMIT 30", [patientId]),
+  ]);
   return {
+    patientEntered: { emergencyNotes: emergencyNotes.rows, sideEffects: sideEffects.rows, documents: patientDocuments.rows },
     patient: patient.rows[0],
     diagnoses: diagnoses.rows,
     medications: medications.rows,

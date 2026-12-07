@@ -5,15 +5,15 @@ import { usePathname } from "next/navigation";
 import {
   Heart, Home, ClipboardList, Pill, FileBadge, HeartPulse, FlaskConical, ScanLine, Microscope, FileText, Syringe, ShieldCheck,
   Calendar, Stethoscope, Video, MessageSquare, MessageCircle, Map, CreditCard, Bell, Settings, LogOut, PanelLeftClose, PanelLeftOpen,
-  Activity, X, Lock, History, Users, Share2, type LucideIcon,
+  Activity, X, Lock, History, Users, Share2, CalendarCheck, FolderOpen, Baby, Calculator, type LucideIcon,
 } from "lucide-react";
 
 import { useT } from "@/lib/i18n/client";
 import type { MessageKey } from "@/lib/i18n/messages";
 
-interface NavItem { href: string; icon: LucideIcon; label: MessageKey; badge?: "messages" | "notifications" }
+export interface NavItem { href: string; icon: LucideIcon; label: MessageKey; badge?: "messages" | "notifications"; keywords?: string }
 
-const sections: { title?: MessageKey; items: NavItem[] }[] = [
+export const PATIENT_NAV: { title?: MessageKey; items: NavItem[] }[] = [
   { items: [{ href: "/dashboard", icon: Home, label: "nav.home" }] },
   {
     title: "nav.section.record",
@@ -29,6 +29,16 @@ const sections: { title?: MessageKey; items: NavItem[] }[] = [
       { href: "/dashboard/vaccinations",  icon: Syringe,       label: "nav.vaccinations" },
       { href: "/dashboard/screening",     icon: ShieldCheck,   label: "nav.screening" },
       { href: "/dashboard/records",       icon: Activity,      label: "nav.records" },
+    ],
+  },
+  {
+    title: "nav.section.myHealth",
+    items: [
+      { href: "/dashboard/follow-up",     icon: CalendarCheck, label: "nav.followUp", keywords: "chronic diabetes blood pressure hba1c check" },
+      { href: "/dashboard/medicines",     icon: Pill,          label: "nav.medicines", keywords: "reminder dose side effect" },
+      { href: "/dashboard/documents",     icon: FolderOpen,    label: "nav.documents", keywords: "upload file pdf" },
+      { href: "/dashboard/growth",        icon: Baby,          label: "nav.growth", keywords: "child percentile weight height" },
+      { href: "/dashboard/calculators",   icon: Calculator,    label: "nav.calculators", keywords: "bmi heart risk" },
     ],
   },
   {
@@ -57,7 +67,9 @@ const sections: { title?: MessageKey; items: NavItem[] }[] = [
 
 const STORAGE_KEY = "ehealth.sidebar.collapsed";
 
-export default function Sidebar({ mobileOpen, onClose }: { mobileOpen: boolean; onClose: () => void }) {
+export const ALL_NAV_ITEMS = PATIENT_NAV.flatMap((s) => s.items);
+
+export default function Sidebar({ mobileOpen, onClose, favorites = [] }: { mobileOpen: boolean; onClose: () => void; favorites?: string[] }) {
   const pathname = usePathname();
   const t = useT();
   const [collapsed, setCollapsed] = useState(false);
@@ -119,7 +131,11 @@ export default function Sidebar({ mobileOpen, onClose }: { mobileOpen: boolean; 
         </div>
 
         <nav className="flex-1 overflow-y-auto px-3 py-3">
-          {sections.map((s, i) => (
+          {[
+            ...PATIENT_NAV.slice(0, 1),
+            ...(favorites.length ? [{ title: "nav.section.favorites" as MessageKey, favorite: true, items: favorites.map((h) => ALL_NAV_ITEMS.find((n) => n.href === h)).filter((n): n is NavItem => !!n) }] : []),
+            ...PATIENT_NAV.slice(1),
+          ].map((s, i) => (
             <div key={i} className={i > 0 ? "mt-4" : ""}>
               {s.title && (narrow
                 ? <div className="mx-auto mb-2 h-px w-8 bg-slate-200" />
