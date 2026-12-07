@@ -51,3 +51,6 @@ desktop.ini
 # testing
 coverage/
 .vercel
+
+# files patients and staff upload while running locally
+public/uploads/

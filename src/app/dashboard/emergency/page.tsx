@@ -3,6 +3,7 @@ import { Siren, Phone, Ambulance, ShieldAlert, Flame, Building2, UserRound, Drop
 import { getSession } from "@/lib/auth";
 import { query } from "@/lib/db";
 import { PageHeader } from "@/components/portal-ui";
+import EmergencyNotes from "@/components/EmergencyNotes";
 
 export const dynamic = "force-dynamic";
 
@@ -105,6 +106,7 @@ export default async function EmergencyPage() {
           </div>
         </section>
       </div>
+      <div className="mt-6"><EmergencyNotes /></div>
     </div>
   );
 }

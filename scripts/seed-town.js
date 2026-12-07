@@ -347,7 +347,7 @@ async function main() {
         counts.labs++;
       }
       if (vitals && p.age >= 3) {
-        const v = p.vitalsFor(type);
+        const v = p.vitalsFor(type, when);
         await q(
           `INSERT INTO vital_signs (patient_id, recorded_at, blood_pressure_systolic, blood_pressure_diastolic, heart_rate, temperature, oxygen_saturation, weight, height, bmi, blood_glucose, facility_id, appointment_id)
            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
@@ -457,15 +457,27 @@ async function main() {
           id: r.rows[0].id, first, last: family, gender: m.gender, age: m.age, dob, district: district.name, phc: district.phc, household,
           conditions: new Set(),
         };
-        p.vitalsFor = (type) => {
+        // Children grow over the 3 years of history: size follows the age on the visit date, near the
+        // WHO median with a fixed per-child offset (no extra random draws, so the rest of the town stays the same).
+        const childZ = (((n * 37) % 25) - 12) / 10;
+        const childSize = (at) => {
+          const a = Math.max(0, (at.getTime() - dob.getTime()) / (365.25 * DAY));
+          const h = a < 1 ? 50 + 25 * a : a < 2 ? 75 + 12 * (a - 1) : a < 12 ? 87 + 6.4 * (a - 2) : Math.min(151 + 5.5 * (a - 12), m.gender === "male" ? 176 : 162);
+          const w = a < 1 ? 3.3 + 6.3 * a : a < 2 ? 9.6 + 2.5 * (a - 1) : a < 5 ? 12.1 + 2 * (a - 2) : a < 12 ? 18 + 3 * (a - 5) : Math.min(39 + 4.5 * (a - 12), m.gender === "male" ? 68 : 56);
+          return { h: h * (1 + 0.035 * childZ), w: w * (1 + 0.09 * childZ) };
+        };
+        p.vitalsFor = (type, at = new Date()) => {
           const htn = p.conditions.has("htn"), dm = p.conditions.has("dm");
+          const kid = m.age < 18 ? childSize(at) : null;
           const sys = p.age < 12 ? between(90, 110) : between(110, 128) + (htn ? between(10, 30) : 0) + (type === "emergency" && htn ? 20 : 0);
-          const weight = Math.round((baseWeight + rand() * 2 - 1) * 10) / 10;
+          const noise = rand() * 2 - 1;
+          const weight = kid ? Math.round((kid.w + noise * 0.3) * 10) / 10 : Math.round((baseWeight + noise) * 10) / 10;
+          const hCm = kid ? kid.h : heightCm;
           return {
             sys, dia: Math.round(sys * 0.63 + between(-4, 4)), hr: p.age < 5 ? between(95, 130) : between(64, 92) + (type === "emergency" ? 15 : 0),
             temp: type === "emergency" || chance(0.15) ? (37 + rand() * 1.8).toFixed(1) : (36.4 + rand() * 0.6).toFixed(1),
             spo2: p.conditions.has("asthma") && type === "emergency" ? between(89, 94) : between(96, 99),
-            weight, height: Math.round(heightCm), bmi: (weight / (heightCm / 100) ** 2).toFixed(1),
+            weight, height: Math.round(hCm), bmi: (weight / (hCm / 100) ** 2).toFixed(1),
             glucose: dm ? between(140, 260) : p.age >= 18 ? between(80, 110) : null,
           };
         };

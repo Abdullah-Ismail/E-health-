@@ -723,3 +723,100 @@ ALTER TABLE otp_codes DROP CONSTRAINT IF EXISTS otp_codes_purpose_check;
 ALTER TABLE otp_codes ADD CONSTRAINT otp_codes_purpose_check CHECK (purpose IN ('login','two_factor','unlock','account'));
 -- "Log out from all devices": sessions signed before this time stop working
 ALTER TABLE users ADD COLUMN IF NOT EXISTS sessions_valid_after TIMESTAMPTZ;
+
+-- ─── Records and self-care (modelled on e-Nabız) ─────────────────────────────
+-- Things the patient adds themselves. Clinicians see them marked "added by the patient".
+CREATE TABLE IF NOT EXISTS emergency_notes (
+  id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  patient_id  UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  subject     VARCHAR(120) NOT NULL,
+  body        TEXT NOT NULL,
+  created_at  TIMESTAMPTZ DEFAULT NOW(),
+  updated_at  TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_emergency_notes_patient ON emergency_notes(patient_id);
+
+CREATE TABLE IF NOT EXISTS patient_documents (
+  id           UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  patient_id   UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  uploaded_by  UUID REFERENCES users(id) ON DELETE SET NULL,
+  title        VARCHAR(160) NOT NULL,
+  kind         VARCHAR(30) NOT NULL DEFAULT 'other' CHECK (kind IN ('lab','imaging','report','prescription','letter','other')),
+  document_date DATE,
+  file_url     TEXT NOT NULL,
+  file_type    VARCHAR(60) NOT NULL,
+  note         TEXT,
+  created_at   TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_patient_documents_patient ON patient_documents(patient_id, created_at);
+
+-- Medicines the patient takes that no doctor prescribed in the system (pharmacy, herbal, abroad)
+ALTER TABLE medications ADD COLUMN IF NOT EXISTS self_reported BOOLEAN NOT NULL DEFAULT FALSE;
+
+-- Medication reminders and the doses the patient marks as taken
+CREATE TABLE IF NOT EXISTS medication_reminders (
+  id            UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  patient_id    UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  medication_id UUID REFERENCES medications(id) ON DELETE SET NULL,
+  medicine      VARCHAR(200) NOT NULL,
+  dose          VARCHAR(100),
+  times         TEXT[] NOT NULL,             -- 'HH:MM' local times
+  start_date    DATE NOT NULL DEFAULT CURRENT_DATE,
+  end_date      DATE,
+  active        BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at    TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_med_reminders_patient ON medication_reminders(patient_id, active);
+CREATE TABLE IF NOT EXISTS medication_doses (
+  reminder_id UUID NOT NULL REFERENCES medication_reminders(id) ON DELETE CASCADE,
+  dose_date   DATE NOT NULL,
+  dose_time   VARCHAR(5) NOT NULL,
+  taken_at    TIMESTAMPTZ DEFAULT NOW(),
+  PRIMARY KEY (reminder_id, dose_date, dose_time)
+);
+
+-- Side-effect diary: what the patient noticed with a medicine
+CREATE TABLE IF NOT EXISTS medication_side_effects (
+  id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  patient_id  UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  medicine    VARCHAR(200) NOT NULL,
+  effect      VARCHAR(200) NOT NULL,
+  severity    VARCHAR(12) NOT NULL DEFAULT 'mild' CHECK (severity IN ('mild','moderate','severe')),
+  started_on  DATE NOT NULL,
+  ended_on    DATE,
+  note        TEXT,
+  created_at  TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_med_side_effects_patient ON medication_side_effects(patient_id, started_on);
+
+-- Appointments booked outside eHealth (a private doctor, another city), and my notes for a visit
+CREATE TABLE IF NOT EXISTS personal_appointments (
+  id            UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  patient_id    UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  scheduled_at  TIMESTAMPTZ NOT NULL,
+  place         VARCHAR(160) NOT NULL,
+  clinic        VARCHAR(120),
+  doctor_name   VARCHAR(120),
+  note          TEXT,
+  created_at    TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_personal_appts_patient ON personal_appointments(patient_id, scheduled_at);
+ALTER TABLE appointments ADD COLUMN IF NOT EXISTS patient_note TEXT;
+
+-- Pages the patient pinned (e-Nabız "Favorilerim")
+ALTER TABLE users ADD COLUMN IF NOT EXISTS favorite_pages TEXT[] NOT NULL DEFAULT '{}';
+-- Allergies the patient added themselves (not confirmed by a clinician)
+ALTER TABLE allergies ADD COLUMN IF NOT EXISTS self_reported BOOLEAN NOT NULL DEFAULT FALSE;
+
+-- Home measurements a parent records for a child (weight and height), shown on the growth chart
+CREATE TABLE IF NOT EXISTS growth_measurements (
+  id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  patient_id  UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  measured_on DATE NOT NULL,
+  weight_kg   NUMERIC(5,2) CHECK (weight_kg IS NULL OR (weight_kg > 0 AND weight_kg < 200)),
+  height_cm   NUMERIC(5,1) CHECK (height_cm IS NULL OR (height_cm > 20 AND height_cm < 250)),
+  note        TEXT,
+  created_at  TIMESTAMPTZ DEFAULT NOW(),
+  CHECK (weight_kg IS NOT NULL OR height_cm IS NOT NULL)
+);
+CREATE INDEX IF NOT EXISTS idx_growth_measurements_patient ON growth_measurements(patient_id, measured_on);
