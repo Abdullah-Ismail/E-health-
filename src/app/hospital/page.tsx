@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { format } from "date-fns";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend, CartesianGrid } from "recharts";
-import { CalendarCheck, UserCheck, Siren, Users, Stethoscope, FlaskConical, ScanLine, Network, BedDouble, ChevronRight } from "lucide-react";
+import { CalendarCheck, UserCheck, Siren, Users, Stethoscope, FlaskConical, ScanLine, Network, BedDouble, ChevronRight, Star, FileSignature } from "lucide-react";
 
 interface Overview {
   facility: { id: string; code: string; name: string; type: string; ownership: string | null; beds: number | null; emergencyRoom: boolean };
@@ -16,6 +16,8 @@ interface Overview {
   series: { bucket: string; outpatient: number; emergency: number; inpatient: number }[];
   topDiagnoses: { icd_code: string; description: string; n: number }[];
   departments: { specialization: string; doctors: number; visits: number }[];
+  ratings: { average: string | null; count: number; comments: { stars: number; comment: string; created_at: string }[] };
+  openReportRequests: number;
 }
 
 const RANGES = [30, 90, 365];
@@ -173,6 +175,35 @@ export default function HospitalOverview() {
               </tbody>
             </table>
           )}
+        </div>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <div className="card" data-card="ratings">
+          <h2 className="font-semibold text-slate-900 mb-3 flex items-center gap-2"><Star className="w-4 h-4 text-amber-500" /> Patient ratings</h2>
+          {data.ratings.count === 0 ? <p className="text-sm text-slate-400">No ratings in this period.</p> : (<>
+            <div className="flex items-baseline gap-2">
+              <span className="text-3xl font-bold text-slate-900">{data.ratings.average}</span>
+              <span className="text-sm text-slate-500">out of 5 from {data.ratings.count} visit{data.ratings.count !== 1 ? "s" : ""}</span>
+            </div>
+            {data.ratings.comments.length > 0 && (
+              <ul className="mt-3 space-y-2">
+                {data.ratings.comments.map((c, i) => (
+                  <li key={i} className="rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-700">
+                    <span className="me-2 text-amber-500">{"★".repeat(c.stars)}<span className="text-slate-300">{"★".repeat(5 - c.stars)}</span></span>{c.comment}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>)}
+        </div>
+        <div className="card">
+          <h2 className="font-semibold text-slate-900 mb-3 flex items-center gap-2"><FileSignature className="w-4 h-4 text-indigo-600" /> Report applications</h2>
+          <div className="text-3xl font-bold text-slate-900">{data.openReportRequests}</div>
+          <p className="text-sm text-slate-600 mt-1">new applications for medical reports waiting for an appointment.</p>
+          <Link href="/hospital/report-requests" className="mt-4 inline-flex items-center gap-1 text-xs text-indigo-600 hover:underline">
+            Open applications <ChevronRight className="w-3 h-3" />
+          </Link>
         </div>
       </div>
     </div>

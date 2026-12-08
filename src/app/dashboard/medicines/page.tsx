@@ -113,7 +113,14 @@ function SideEffects() {
   const [items, setItems] = useState<SideEffect[] | null>(null);
   const [f, setF] = useState({ medicine: "", effect: "", severity: "mild", started_on: today(), ended_on: "", note: "" });
   const [msg, setMsg] = useState("");
-  useEffect(() => { api("/api/self/side-effects").then((d) => d.success && setItems(d.data)); }, []);
+  const [reports, setReports] = useState<{ side_effect_id: string; reference: string }[]>([]);
+  const loadReports = () => api("/api/adr-reports").then((d) => d.success && setReports(d.data));
+  useEffect(() => { api("/api/self/side-effects").then((d) => d.success && setItems(d.data)); loadReports(); }, []);
+  async function report(s: SideEffect) {
+    const serious = s.severity === "severe" && window.confirm("Did it need a hospital stay or put your life at risk? Press OK for yes, Cancel for no.");
+    const d = await api("/api/adr-reports", "POST", { sideEffectId: s.id, serious, outcome: s.ended_on ? "recovered" : "not_recovered" });
+    if (d.success) loadReports(); else setMsg(d.error);
+  }
   async function add(e: React.FormEvent) {
     e.preventDefault();
     const d = await api("/api/self/side-effects", "POST", { ...f, ended_on: f.ended_on || null, note: f.note || null });
@@ -123,7 +130,7 @@ function SideEffects() {
   const tone = { mild: "amber", moderate: "amber", severe: "red" } as const;
   return (
     <div className="space-y-4">
-      <p className="flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900"><AlertCircle className="mt-0.5 w-4 h-4 shrink-0" /> If a side effect is severe (trouble breathing, swelling of the face, a bad rash), stop and call 122 or go to an emergency room. Doctors who can open your record see this diary.</p>
+      <p className="flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900"><AlertCircle className="mt-0.5 w-4 h-4 shrink-0" /> If a side effect is severe (trouble breathing, swelling of the face, a bad rash), stop and call 122 or go to an emergency room. Doctors who can open your record see this diary. &ldquo;Report to the Ministry&rdquo; sends it to the national pharmacovigilance centre, which tracks medicine safety in Iraq.</p>
       <form onSubmit={add} className="card space-y-3">
         <h2 className="font-semibold text-slate-900">Note a side effect</h2>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -144,6 +151,9 @@ function SideEffects() {
             <li key={s.id} className="flex items-start gap-3 py-2 text-sm">
               <div className="min-w-0 flex-1"><div><b>{s.medicine}</b>: {s.effect} <Pill tone={tone[s.severity]}>{s.severity}</Pill></div>
                 <div className="text-xs text-slate-500">{fmtDate(s.started_on)}{s.ended_on ? ` to ${fmtDate(s.ended_on)}` : " · still going"}{s.note ? ` · ${s.note}` : ""}</div></div>
+              {(() => { const r = reports.find((x) => x.side_effect_id === s.id); return r
+                ? <span className="shrink-0 text-xs text-green-700" title="Sent to the national pharmacovigilance centre">Reported · {r.reference}</span>
+                : <button className="shrink-0 text-xs font-medium text-health-700 hover:underline" onClick={() => report(s)}>Report to the Ministry</button>; })()}
               <button className="text-slate-400 hover:text-red-600" onClick={() => remove(s.id)} aria-label="Delete"><Trash2 className="w-4 h-4" /></button>
             </li>))}</ul>
         )}

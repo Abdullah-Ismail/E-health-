@@ -288,6 +288,32 @@ patient* and labelled as not checked by a clinician (`src/lib/self-records.ts`, 
 - **Favorites and page search**: a star in the header pins the current page to the top of the menu
   (`users.favorite_pages`, up to 12); *Find a page* in the header jumps to any portal page by name.
 
+### Public health and hospital services
+
+Also from e-Nabız, adapted for Iraq. Checked by `scripts/e2e/public-health.mjs`; shared code in
+`src/lib/public-health.ts` (labels for the browser in `public-health-shared.ts`) and `src/lib/relatives.ts`.
+
+- **Donation** (`/dashboard/donation`): organ and tissue (choose organs), bone marrow and blood donor
+  declarations, adults only and never by a parent for a child. Shown on the emergency card and the
+  doctor and hospital charts. Withdrawing keeps the history.
+- **Report a side effect to the Ministry**: from the side-effect diary, one click sends it to the
+  national pharmacovigilance centre (`adr_reports`, reference `ADR-YYYY-XXXXXX`).
+- **Relatives in hospital** (`/dashboard/relatives`): the patient (or the hospital, at
+  `/hospital/patients/<id>`) chooses up to 5 account holders. Ward or ICU staff post a condition and
+  a short message; relatives get a notification and see only those updates, never the record.
+- **Visit ratings**: 1 to 5 stars with a comment on each finished visit (changeable for 30 days);
+  the hospital overview shows the average and the latest comments.
+- **Tell the Ministry** (`/dashboard/feedback`): complaints, ideas and thanks with a reference number.
+  Answers will come from the Ministry module (issue #20).
+- **Apply for a medical report** (`/dashboard/report-requests`): driving licence, Hajj and Umrah
+  fitness (new report type), disability or fitness. The facility books the examination at
+  `/hospital/report-requests` and marks it issued once a doctor has written the report.
+- **Devices & glasses** (`/dashboard/devices`): implants with MRI safety, and glasses and contact lens
+  prescriptions, written by doctors from the chart. Implants also show on the emergency card.
+- **Pharmacies on duty** (`/pharmacies-on-duty`, public, no sign-in): who is open tonight and the
+  week's rota. Pharmacists set their duty nights on `/pharmacy`. Times are Iraq time (UTC+3).
+  The town seed adds two pharmacies and a nightly rota.
+
 ## End-to-end checks
 
 With the dev server running and the seeds loaded (`npm run db:seed && npm run db:seed-town`):

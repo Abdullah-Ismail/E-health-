@@ -1,4 +1,5 @@
 "use client";
+import DutyRota from "@/components/DutyRota";
 import { useEffect, useState } from "react";
 import { format } from "date-fns";
 import { Search, AlertTriangle, CheckCircle2, Pill, ScanLine, Clock } from "lucide-react";
@@ -131,7 +132,8 @@ export default function PharmacyPage() {
         )}
       </div>
 
-      <aside className="card mt-4 h-fit p-4 lg:mt-0">
+      <div className="h-fit">
+      <aside className="card mt-4 p-4 lg:mt-0">
         <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold text-slate-900"><Clock className="w-4 h-4 text-amber-600" /> Dispensed today</h2>
         {today.length === 0 ? <p className="text-xs text-slate-400">Nothing yet today.</p> : (
           <ul className="space-y-2 text-xs">
@@ -139,6 +141,8 @@ export default function PharmacyPage() {
           </ul>
         )}
       </aside>
+      <DutyRota />
+      </div>
     </div>
   );
 }

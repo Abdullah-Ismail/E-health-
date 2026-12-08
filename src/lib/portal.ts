@@ -21,6 +21,7 @@ export interface VisitRow {
   imaging: { id: string; modality: string; study_name: string; impression: string | null }[];
   epicrisis_id: string | null;
   report_count: number;
+  rating: { stars: number; comment: string | null } | null;
 }
 
 /** Past (completed) visits with everything recorded in each one. */
@@ -42,7 +43,8 @@ export async function getVisits(patientId: string, opts: { limit?: number; encou
             COALESCE((SELECT json_agg(json_build_object('id', i.id, 'modality', i.modality, 'study_name', i.study_name, 'impression', i.impression))
                       FROM imaging_studies i WHERE i.appointment_id = a.id), '[]') AS imaging,
             (SELECT ds.id FROM discharge_summaries ds WHERE ds.appointment_id = a.id) AS epicrisis_id,
-            (SELECT COUNT(*)::int FROM medical_reports mr WHERE mr.appointment_id = a.id) AS report_count
+            (SELECT COUNT(*)::int FROM medical_reports mr WHERE mr.appointment_id = a.id) AS report_count,
+            (SELECT json_build_object('stars', vr.stars, 'comment', vr.comment) FROM visit_ratings vr WHERE vr.appointment_id = a.id) AS rating
      FROM appointments a
      JOIN doctors d ON d.id = a.doctor_id
      JOIN users u ON u.id = d.user_id

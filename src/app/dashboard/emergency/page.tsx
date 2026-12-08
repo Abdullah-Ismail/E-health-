@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
-import { Siren, Phone, Ambulance, ShieldAlert, Flame, Building2, UserRound, Droplet, AlertTriangle, HeartPulse } from "lucide-react";
+import { Siren, Phone, Ambulance, ShieldAlert, Flame, Building2, UserRound, Droplet, AlertTriangle, HeartPulse, Cpu, HandHeart } from "lucide-react";
+import { activeDonations, DONATION_LABELS } from "@/lib/public-health";
 import { getSession } from "@/lib/auth";
 import { query } from "@/lib/db";
 import { PageHeader } from "@/components/portal-ui";
@@ -19,7 +20,7 @@ export default async function EmergencyPage() {
   if (!session) redirect("/login");
   const u = session.user;
 
-  const [ers, allergies, conditions, me] = await Promise.all([
+  const [ers, allergies, conditions, me, devices, donations] = await Promise.all([
     query<{ id: string; name: string; phone: string | null; district: string | null; ownership: string }>(
       `SELECT f.id, f.name, f.phone, f.district, f.ownership FROM facilities f
        WHERE f.emergency_room = TRUE
@@ -29,6 +30,8 @@ export default async function EmergencyPage() {
     query<{ description: string }>("SELECT DISTINCT description FROM diagnoses WHERE patient_id = $1 AND status = 'chronic'", [u.id]),
     query<{ emergency_contact_name: string | null; emergency_contact_phone: string | null }>(
       "SELECT emergency_contact_name, emergency_contact_phone FROM users WHERE id = $1", [u.id]),
+    query<{ device_type: string; mri_safety: string }>("SELECT device_type, mri_safety FROM medical_devices WHERE patient_id = $1 AND removed_at IS NULL", [u.id]),
+    activeDonations(u.id),
   ]);
   const contact = me.rows[0];
 
@@ -103,6 +106,19 @@ export default async function EmergencyPage() {
                   : <div className="text-slate-500">None recorded</div>}
               </div>
             </div>
+            {devices.rows.length > 0 && (
+              <div className="flex items-start gap-3">
+                <Cpu className="mt-0.5 w-4 h-4 shrink-0 text-violet-500" />
+                <div><div className="text-xs text-slate-400">Implants</div>
+                  {devices.rows.map((d) => <div key={d.device_type} className="text-slate-800">{d.device_type}{d.mri_safety === "unsafe" ? <span className="font-medium text-red-600"> · no MRI</span> : null}</div>)}</div>
+              </div>
+            )}
+            {donations.length > 0 && (
+              <div className="flex items-start gap-3">
+                <HandHeart className="mt-0.5 w-4 h-4 shrink-0 text-health-600" />
+                <div><div className="text-xs text-slate-400">Donor</div><div className="text-slate-800">{donations.map((d) => DONATION_LABELS[d.kind]).join(", ")}</div></div>
+              </div>
+            )}
           </div>
         </section>
       </div>

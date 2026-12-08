@@ -4,13 +4,18 @@ import { AsyncLocalStorage } from "async_hooks";
 // Inside withTransaction(), query() runs on the transaction's connection.
 const txStore = new AsyncLocalStorage<PoolClient>();
 
-const pool = new Pool({
+// One pool per server process. In development Next.js loads this module once per compiled
+// route, so without the global every route opened its own pool and Postgres ran out of
+// connections ("too many clients") once the app had enough pages.
+const globalForPg = globalThis as unknown as { __ehealthPgPool?: Pool };
+const pool = globalForPg.__ehealthPgPool ?? new Pool({
   connectionString: process.env.DATABASE_URL,
   ssl: process.env.NODE_ENV === "production" ? { rejectUnauthorized: false } : false,
   max: 20,
   idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 2000,
 });
+globalForPg.__ehealthPgPool = pool;
 
 export async function query<T extends QueryResultRow = QueryResultRow>(
   text: string,
