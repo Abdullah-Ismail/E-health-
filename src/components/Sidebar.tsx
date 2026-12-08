@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import {
   Heart, Home, ClipboardList, Pill, FileBadge, HeartPulse, FlaskConical, ScanLine, Microscope, FileText, Syringe, ShieldCheck,
   Calendar, Stethoscope, Video, MessageSquare, MessageCircle, Map, CreditCard, Bell, Settings, LogOut, PanelLeftClose, PanelLeftOpen,
-  Activity, X, Lock, History, Users, Share2, CalendarCheck, FolderOpen, Baby, Calculator, type LucideIcon,
+  Activity, X, Lock, History, Users, Share2, CalendarCheck, FolderOpen, Baby, Calculator, Cpu, BedDouble, FileSignature, HandHeart, Moon, Megaphone, type LucideIcon,
 } from "lucide-react";
 
 import { useT } from "@/lib/i18n/client";
@@ -28,6 +28,7 @@ export const PATIENT_NAV: { title?: MessageKey; items: NavItem[] }[] = [
       { href: "/dashboard/epicrisis",     icon: FileText,      label: "nav.epicrisis" },
       { href: "/dashboard/vaccinations",  icon: Syringe,       label: "nav.vaccinations" },
       { href: "/dashboard/screening",     icon: ShieldCheck,   label: "nav.screening" },
+      { href: "/dashboard/devices",       icon: Cpu,           label: "nav.devices", keywords: "implant pacemaker glasses optical" },
       { href: "/dashboard/records",       icon: Activity,      label: "nav.records" },
     ],
   },
@@ -48,6 +49,7 @@ export const PATIENT_NAV: { title?: MessageKey; items: NavItem[] }[] = [
       { href: "/dashboard/access-log",    icon: History,       label: "nav.accessLog" },
       { href: "/dashboard/sharing",       icon: Share2,        label: "nav.sharing" },
       { href: "/dashboard/family",        icon: Users,         label: "nav.family" },
+      { href: "/dashboard/relatives",     icon: BedDouble,     label: "nav.relatives", keywords: "icu intensive care hospital update" },
     ],
   },
   {
@@ -59,6 +61,10 @@ export const PATIENT_NAV: { title?: MessageKey; items: NavItem[] }[] = [
       { href: "/dashboard/chat",          icon: MessageSquare, label: "nav.messages", badge: "messages" },
       { href: "/dashboard/assistant",     icon: MessageCircle, label: "nav.assistant" },
       { href: "/dashboard/map",           icon: Map,           label: "nav.map" },
+      { href: "/pharmacies-on-duty",      icon: Moon,          label: "nav.dutyPharmacies", keywords: "night pharmacy open" },
+      { href: "/dashboard/report-requests", icon: FileSignature, label: "nav.reportRequests", keywords: "driving licence hajj disability certificate" },
+      { href: "/dashboard/donation",      icon: HandHeart,     label: "nav.donation", keywords: "organ bone marrow blood donor" },
+      { href: "/dashboard/feedback",      icon: Megaphone,     label: "nav.feedback", keywords: "complaint suggestion ministry" },
       { href: "/dashboard/billing",       icon: CreditCard,    label: "nav.billing" },
       { href: "/dashboard/notifications", icon: Bell,          label: "nav.notifications", badge: "notifications" },
     ],

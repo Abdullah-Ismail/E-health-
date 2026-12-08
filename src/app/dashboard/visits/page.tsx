@@ -5,6 +5,7 @@ import { ClipboardList, Building2, Stethoscope, ChevronDown, FileText, ScanLine,
 import { getSession } from "@/lib/auth";
 import { getVisits } from "@/lib/portal";
 import { EmptyState, EncounterBadge, PageHeader, Pill as Tag } from "@/components/portal-ui";
+import VisitRating from "@/components/VisitRating";
 import OpenFromHash from "@/components/OpenFromHash";
 import SectionLock from "@/components/SectionLock";
 import { isSectionLocked, SECTION_LABELS } from "@/lib/section-lock";
@@ -89,6 +90,7 @@ export default async function VisitsPage({ searchParams }: { searchParams: { typ
                       {im.impression && <span className="block text-xs text-slate-500">{im.impression}</span>}</li>
                   ))}
                 </Block>
+                <div className="sm:col-span-2"><VisitRating visitId={v.id} initial={v.rating} recent={Date.now() - new Date(v.scheduled_at).getTime() < 30 * 864e5} /></div>
                 {(v.epicrisis_id || v.report_count > 0) && (
                   <div className="sm:col-span-2 flex flex-wrap gap-2">
                     {v.epicrisis_id && <Link href={`/dashboard/epicrisis#${v.epicrisis_id}`} className="btn-secondary px-3 py-1.5 text-xs"><FileText className="w-3.5 h-3.5" /> Discharge summary</Link>}

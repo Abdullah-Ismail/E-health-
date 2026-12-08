@@ -13,6 +13,7 @@ const TYPE: Record<string, { label: string; tone: "amber" | "green" | "blue" | "
   fitness: { label: "Fitness certificate", tone: "green" },
   driving_licence: { label: "Driving licence", tone: "blue" },
   disability: { label: "Disability report", tone: "indigo" },
+  hajj: { label: "Hajj / Umrah", tone: "green" },
 };
 
 export default async function ReportsPage() {

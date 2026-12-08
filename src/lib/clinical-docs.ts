@@ -27,4 +27,5 @@ export const REPORT_TITLES: Record<string, string> = {
   fitness: "Fitness certificate",
   driving_licence: "Medical report for a driving licence",
   disability: "Disability report",
+  hajj: "Hajj and Umrah fitness certificate",
 };

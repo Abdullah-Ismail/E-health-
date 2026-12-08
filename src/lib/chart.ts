@@ -99,13 +99,21 @@ export async function getPatientChart(patientId: string) {
 
   if (!patient.rows[0]) return null;
   // What the patient wrote themselves: shown to clinicians, always labelled as patient-entered
-  const [emergencyNotes, sideEffects, patientDocuments] = await Promise.all([
+  const [emergencyNotes, sideEffects, patientDocuments, devices, optical, donations] = await Promise.all([
     query("SELECT id, subject, body, updated_at FROM emergency_notes WHERE patient_id = $1 ORDER BY updated_at DESC", [patientId]),
     query("SELECT id, medicine, effect, severity, started_on, ended_on, note FROM medication_side_effects WHERE patient_id = $1 ORDER BY started_on DESC LIMIT 20", [patientId]),
     query("SELECT id, title, kind, document_date, file_url, file_type, note, created_at FROM patient_documents WHERE patient_id = $1 ORDER BY COALESCE(document_date, created_at::date) DESC LIMIT 30", [patientId]),
+    query(`SELECT x.*, f.name AS facility_name FROM medical_devices x LEFT JOIN facilities f ON f.id = x.facility_id
+           WHERE x.patient_id = $1 ORDER BY (x.removed_at IS NULL) DESC, x.implanted_at DESC NULLS LAST`, [patientId]),
+    query(`SELECT x.*, f.name AS facility_name FROM optical_prescriptions x LEFT JOIN facilities f ON f.id = x.facility_id
+           WHERE x.patient_id = $1 ORDER BY x.prescribed_at DESC LIMIT 5`, [patientId]),
+    query("SELECT kind, organs, declared_at FROM donation_declarations WHERE patient_id = $1 AND withdrawn_at IS NULL", [patientId]),
   ]);
   return {
     patientEntered: { emergencyNotes: emergencyNotes.rows, sideEffects: sideEffects.rows, documents: patientDocuments.rows },
+    devices: devices.rows,
+    optical: optical.rows,
+    donations: donations.rows,
     patient: patient.rows[0],
     diagnoses: diagnoses.rows,
     medications: medications.rows,

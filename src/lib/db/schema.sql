@@ -820,3 +820,155 @@ CREATE TABLE IF NOT EXISTS growth_measurements (
   CHECK (weight_kg IS NOT NULL OR height_cm IS NOT NULL)
 );
 CREATE INDEX IF NOT EXISTS idx_growth_measurements_patient ON growth_measurements(patient_id, measured_on);
+
+-- ═══ Public health and hospitals (from e-Nabız) ═══════════════════════════════
+-- Organ, bone marrow and blood donation declarations (one row per kind; withdrawing keeps the history)
+CREATE TABLE IF NOT EXISTS donation_declarations (
+  id              UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  patient_id      UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind            VARCHAR(12) NOT NULL CHECK (kind IN ('organ','bone_marrow','blood')),
+  organs          TEXT[] NOT NULL DEFAULT '{}',   -- organ donation: which organs and tissues
+  family_informed BOOLEAN NOT NULL DEFAULT FALSE,
+  note            TEXT,
+  declared_at     TIMESTAMPTZ DEFAULT NOW(),
+  withdrawn_at    TIMESTAMPTZ,
+  UNIQUE (patient_id, kind)
+);
+
+-- Adverse drug reaction reports sent to the national pharmacovigilance centre
+CREATE TABLE IF NOT EXISTS adr_reports (
+  id             UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  reference      VARCHAR(20) UNIQUE NOT NULL,
+  patient_id     UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  reporter_id    UUID REFERENCES users(id) ON DELETE SET NULL,
+  side_effect_id UUID REFERENCES medication_side_effects(id) ON DELETE SET NULL,
+  medicine       VARCHAR(200) NOT NULL,
+  reaction       VARCHAR(300) NOT NULL,
+  severity       VARCHAR(12) NOT NULL CHECK (severity IN ('mild','moderate','severe')),
+  serious        BOOLEAN NOT NULL DEFAULT FALSE,   -- hospital stay, disability, life-threatening
+  started_on     DATE NOT NULL,
+  outcome        VARCHAR(16) NOT NULL DEFAULT 'unknown' CHECK (outcome IN ('recovered','recovering','not_recovered','unknown')),
+  details        TEXT,
+  status         VARCHAR(16) NOT NULL DEFAULT 'submitted' CHECK (status IN ('submitted','under_review','closed')),
+  created_at     TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_adr_reports_patient ON adr_reports(patient_id, created_at);
+
+-- Relatives who get condition updates while the patient is in hospital (ICU and wards)
+CREATE TABLE IF NOT EXISTS relative_contacts (
+  id              UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  patient_id      UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  contact_user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  relationship    VARCHAR(40) NOT NULL,
+  added_by        UUID REFERENCES users(id) ON DELETE SET NULL,
+  facility_id     UUID REFERENCES facilities(id) ON DELETE SET NULL,  -- set when a hospital added the contact
+  created_at      TIMESTAMPTZ DEFAULT NOW(),
+  UNIQUE (patient_id, contact_user_id)
+);
+CREATE INDEX IF NOT EXISTS idx_relative_contacts_contact ON relative_contacts(contact_user_id);
+CREATE TABLE IF NOT EXISTS relative_updates (
+  id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  patient_id  UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  facility_id UUID REFERENCES facilities(id) ON DELETE SET NULL,
+  author_id   UUID REFERENCES users(id) ON DELETE SET NULL,
+  condition   VARCHAR(12) NOT NULL CHECK (condition IN ('stable','improving','serious','critical','discharged')),
+  unit        VARCHAR(80),
+  message     TEXT NOT NULL,
+  created_at  TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_relative_updates_patient ON relative_updates(patient_id, created_at);
+
+-- Star rating for a finished visit (one per visit)
+CREATE TABLE IF NOT EXISTS visit_ratings (
+  appointment_id UUID PRIMARY KEY REFERENCES appointments(id) ON DELETE CASCADE,
+  patient_id     UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  facility_id    UUID REFERENCES facilities(id) ON DELETE SET NULL,
+  stars          SMALLINT NOT NULL CHECK (stars BETWEEN 1 AND 5),
+  comment        TEXT,
+  created_at     TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_visit_ratings_facility ON visit_ratings(facility_id, created_at);
+
+-- Complaints, suggestions and thanks to the Ministry of Health
+CREATE TABLE IF NOT EXISTS ministry_feedback (
+  id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  reference   VARCHAR(20) UNIQUE NOT NULL,
+  user_id     UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind        VARCHAR(12) NOT NULL CHECK (kind IN ('complaint','suggestion','thanks')),
+  facility_id UUID REFERENCES facilities(id) ON DELETE SET NULL,
+  subject     VARCHAR(160) NOT NULL,
+  body        TEXT NOT NULL,
+  status      VARCHAR(12) NOT NULL DEFAULT 'received' CHECK (status IN ('received','in_review','answered')),
+  answer      TEXT,
+  created_at  TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_ministry_feedback_user ON ministry_feedback(user_id, created_at);
+
+-- Medical devices and implants (pacemaker, stent, joint, insulin pump …)
+CREATE TABLE IF NOT EXISTS medical_devices (
+  id            UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  patient_id    UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  device_type   VARCHAR(120) NOT NULL,
+  body_site     VARCHAR(120),
+  implanted_at  DATE,
+  removed_at    DATE,
+  manufacturer  VARCHAR(120),
+  model         VARCHAR(120),
+  serial_number VARCHAR(80),
+  mri_safety    VARCHAR(12) NOT NULL DEFAULT 'unknown' CHECK (mri_safety IN ('safe','conditional','unsafe','unknown')),
+  facility_id   UUID REFERENCES facilities(id) ON DELETE SET NULL,
+  doctor_id     UUID REFERENCES users(id) ON DELETE SET NULL,
+  notes         TEXT,
+  created_at    TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_medical_devices_patient ON medical_devices(patient_id);
+
+-- Glasses and contact lens prescriptions
+CREATE TABLE IF NOT EXISTS optical_prescriptions (
+  id            UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  patient_id    UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  doctor_id     UUID REFERENCES users(id) ON DELETE SET NULL,
+  facility_id   UUID REFERENCES facilities(id) ON DELETE SET NULL,
+  prescribed_at DATE NOT NULL DEFAULT CURRENT_DATE,
+  lens_type     VARCHAR(10) NOT NULL DEFAULT 'glasses' CHECK (lens_type IN ('glasses','contact')),
+  re_sph NUMERIC(4,2), re_cyl NUMERIC(4,2), re_axis SMALLINT CHECK (re_axis IS NULL OR re_axis BETWEEN 0 AND 180),
+  le_sph NUMERIC(4,2), le_cyl NUMERIC(4,2), le_axis SMALLINT CHECK (le_axis IS NULL OR le_axis BETWEEN 0 AND 180),
+  add_power     NUMERIC(3,2),
+  pd_mm         NUMERIC(4,1),
+  notes         TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_optical_prescriptions_patient ON optical_prescriptions(patient_id, prescribed_at);
+
+-- Hajj and Umrah fitness certificates are medical reports too
+ALTER TABLE medical_reports DROP CONSTRAINT IF EXISTS medical_reports_report_type_check;
+ALTER TABLE medical_reports ADD CONSTRAINT medical_reports_report_type_check CHECK (report_type IN ('sick_leave','fitness','driving_licence','disability','hajj'));
+
+-- A patient applies for a medical report (driving licence, Hajj, disability, fitness) at a facility
+CREATE TABLE IF NOT EXISTS report_requests (
+  id           UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  patient_id   UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  facility_id  UUID NOT NULL REFERENCES facilities(id) ON DELETE CASCADE,
+  report_type  VARCHAR(30) NOT NULL CHECK (report_type IN ('fitness','driving_licence','disability','hajj')),
+  reason       TEXT,
+  status       VARCHAR(12) NOT NULL DEFAULT 'requested' CHECK (status IN ('requested','scheduled','issued','declined','cancelled')),
+  scheduled_at TIMESTAMPTZ,
+  staff_note   TEXT,
+  report_id    UUID REFERENCES medical_reports(id) ON DELETE SET NULL,
+  handled_by   UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at   TIMESTAMPTZ DEFAULT NOW(),
+  updated_at   TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_report_requests_facility ON report_requests(facility_id, status);
+CREATE INDEX IF NOT EXISTS idx_report_requests_patient ON report_requests(patient_id);
+
+-- Pharmacies on night and holiday duty
+CREATE TABLE IF NOT EXISTS pharmacy_duty (
+  id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  facility_id UUID NOT NULL REFERENCES facilities(id) ON DELETE CASCADE,
+  duty_date   DATE NOT NULL,
+  starts_at   TIME NOT NULL DEFAULT '18:00',
+  ends_at     TIME NOT NULL DEFAULT '08:00',   -- next morning when earlier than starts_at
+  created_at  TIMESTAMPTZ DEFAULT NOW(),
+  UNIQUE (facility_id, duty_date)
+);
+CREATE INDEX IF NOT EXISTS idx_pharmacy_duty_date ON pharmacy_duty(duty_date);

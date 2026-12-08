@@ -78,6 +78,8 @@ const FACILITIES = [
   { code: "RAF-CLN-NOR", name: "Al-Nour Specialist Polyclinic", ar: "مجمع النور التخصصي", type: "clinic", own: "private", district: "Al-Souq Al-Kabir", lat: 32.4818, lng: 44.4245, beds: null, er: false, phone: "+964 781 455 9900" },
   { code: "RAF-PHR-JAM", name: "Al-Jamiaa Pharmacy", ar: "صيدلية الجامعة", type: "pharmacy", own: "private", district: "Hay Al-Jamiaa", lat: 32.4902, lng: 44.4339, beds: null, er: false, phone: "+964 780 222 6100" },
   { code: "RAF-PHR-SHF", name: "Al-Shifa Pharmacy", ar: "صيدلية الشفاء", type: "pharmacy", own: "private", district: "Al-Souq Al-Kabir", lat: 32.4801, lng: 44.4226, beds: null, er: false, phone: "+964 770 455 6200" },
+  { code: "RAF-PHR-ASK", name: "Al-Askari Pharmacy", ar: "صيدلية العسكري", type: "pharmacy", own: "private", district: "Hay Al-Askari", lat: 32.4858, lng: 44.4402, beds: null, er: false, phone: "+964 781 330 6300" },
+  { code: "RAF-PHR-SHU", name: "Al-Shuhada Pharmacy", ar: "صيدلية الشهداء", type: "pharmacy", own: "private", district: "Hay Al-Shuhada", lat: 32.4757, lng: 44.4291, beds: null, er: false, phone: "+964 771 208 6400" },
   { code: "RAF-LAB", name: "Al-Rafidain Central Public Health Laboratory", ar: "مختبر الصحة العامة المركزي", type: "lab", own: "public", district: "Hay Al-Askari", lat: 32.4851, lng: 44.4316, beds: null, er: false, phone: "+964 30 222 5000" },
 ];
 const DISTRICTS = [
@@ -210,6 +212,15 @@ async function main() {
       fac[f.code] = { ...f, id: r.rows[0].id };
     }
     console.log(`   ${FACILITIES.length} facilities`);
+
+    // Night-duty rota: one pharmacy each night 18:00 to 08:00, from yesterday for two weeks
+    const pharmacies = FACILITIES.filter((f) => f.type === "pharmacy").map((f) => fac[f.code].id);
+    await q(`DELETE FROM pharmacy_duty WHERE facility_id = ANY($1)`, [pharmacies]);
+    for (let d = -1; d < 14; d++) {
+      const day = new Date(Date.now() + 3 * 3600 * 1000 + d * DAY); // Iraq date
+      const dayNo = Math.floor(day.getTime() / DAY);
+      await q(`INSERT INTO pharmacy_duty (facility_id, duty_date) VALUES ($1, $2)`, [pharmacies[((dayNo % pharmacies.length) + pharmacies.length) % pharmacies.length], isoDate(day)]);
+    }
 
     // ── 3. Doctors ───────────────────────────────────────────────────────────
     const hash = await bcrypt.hash("password123", 12);
@@ -926,6 +937,25 @@ async function main() {
         ]);
       }
     }
+
+    // ── 9. Public-health demo data (no random draws, so the town above stays the same) ──
+    if (sara) {
+      const eye = (await q(`SELECT u.id, d.facility_id FROM users u JOIN doctors d ON d.user_id = u.id WHERE d.specialization ILIKE '%ophthalm%' ORDER BY u.email LIMIT 1`)).rows[0];
+      await q(`DELETE FROM optical_prescriptions WHERE patient_id = $1`, [sara.id]);
+      await q(`DELETE FROM medical_devices WHERE patient_id = $1`, [sara.id]);
+      await q(`INSERT INTO optical_prescriptions (patient_id, doctor_id, facility_id, prescribed_at, re_sph, re_cyl, re_axis, le_sph, le_cyl, le_axis, add_power, pd_mm)
+               VALUES ($1, $2, $3, CURRENT_DATE - 200, -1.25, -0.50, 90, -1.00, -0.25, 85, 1.00, 63)`, [sara.id, eye?.id ?? null, eye?.facility_id ?? fac["RAF-CLN-NOR"].id]);
+      await q(`INSERT INTO medical_devices (patient_id, device_type, body_site, implanted_at, manufacturer, mri_safety, facility_id, notes)
+               VALUES ($1, 'Copper intrauterine device (IUD)', 'Uterus', CURRENT_DATE - 900, 'Generic', 'conditional', $2, 'Check position yearly.')`, [sara.id, fac["RAF-MCH"].id]);
+    }
+    // Some finished visits have a star rating (about one in six, picked by a hash of the visit id)
+    await q(`INSERT INTO visit_ratings (appointment_id, patient_id, facility_id, stars, comment, created_at)
+             SELECT a.id, a.patient_id, COALESCE(a.facility_id, d.facility_id), 3 + abs(hashtext(a.id::text)) % 3,
+                    (ARRAY[NULL, 'The doctor explained everything clearly.', NULL, 'Long wait at registration, but good care.', NULL, 'Staff were kind to my mother.'])[1 + abs(hashtext(a.id::text || 'c')) % 6],
+                    a.scheduled_at + INTERVAL '1 day'
+             FROM appointments a JOIN doctors d ON d.id = a.doctor_id JOIN users u ON u.id = a.patient_id
+             WHERE a.status = 'completed' AND u.email LIKE $1 AND abs(hashtext(a.id::text)) % 6 = 0
+             ON CONFLICT DO NOTHING`, [`%@${DOMAIN}`]);
 
     doctors.push(...clinicDoctors); // listed with the other logins below
 

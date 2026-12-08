@@ -11,12 +11,15 @@ import {
   ChevronLeft, Send, Building2, Hospital, Stethoscope, Network, UserCheck,
 } from "lucide-react";
 import Link from "next/link";
+import ImplantsBanner from "@/components/ImplantsBanner";
+import DevicesOpticalCard from "@/components/DevicesOpticalCard";
 
 interface Chart {
   patient: { id: string; first_name: string; last_name: string; gender: string; date_of_birth: string; blood_type: string; phone: string; email: string; age: number; national_id?: string; district?: string | null };
   diagnoses: any[]; medications: any[]; allergies: any[]; labResults: any[]; vaccinations: any[]; vitals: any[];
   visits: any[]; viewerFacilityId: string | null; emergencyAccess?: boolean; documents?: any[];
   patientEntered?: { emergencyNotes: any[]; sideEffects: any[]; documents: any[] };
+  devices?: any[]; optical?: any[]; donations?: any[];
 }
 
 const FACILITY_STYLE: Record<string, string> = {
@@ -193,6 +196,7 @@ export default function PatientChartPage() {
         </div>
       )}
 
+      <ImplantsBanner devices={chart.devices} donations={chart.donations} />
       {chart.patientEntered && <PatientEntered data={chart.patientEntered} />}
 
       {/* Shared national record: visits across facilities */}
@@ -365,6 +369,8 @@ export default function PatientChartPage() {
           </div>
         )}
       </div>
+
+      <DevicesOpticalCard patientId={id as string} devices={chart.devices} optical={chart.optical} onSaved={load} />
 
       {/* Issue prescription */}
       <div className="card">
