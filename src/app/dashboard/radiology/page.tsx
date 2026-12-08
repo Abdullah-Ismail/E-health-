@@ -5,6 +5,8 @@ import { getSession } from "@/lib/auth";
 import { getImaging } from "@/lib/portal";
 import { EmptyState, FacilityTag, Field, PageHeader, Pill } from "@/components/portal-ui";
 import OpenFromHash from "@/components/OpenFromHash";
+import SectionLock from "@/components/SectionLock";
+import { isSectionLocked, SECTION_LABELS } from "@/lib/section-lock";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +17,7 @@ const MODALITY_TONE: Record<string, "blue" | "indigo" | "amber" | "green" | "red
 export default async function RadiologyPage() {
   const session = await getSession();
   if (!session) redirect("/login");
+  if (await isSectionLocked(session, "radiology")) return <SectionLock title={SECTION_LABELS.radiology} />;
   const studies = await getImaging(session.user.id);
 
   return (

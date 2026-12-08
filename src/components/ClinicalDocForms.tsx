@@ -102,7 +102,7 @@ export default function ClinicalDocForms({ patientId, visits, viewerFacilityId, 
             <L t="Type of report">
               <select className={input} value={mr.reportType} onChange={(e) => setMr({ ...mr, reportType: e.target.value })}>
                 <option value="sick_leave">Sick leave</option><option value="fitness">Fitness certificate</option>
-                <option value="driving_licence">Driving licence</option><option value="disability">Disability report</option>
+                <option value="driving_licence">Driving licence</option><option value="disability">Disability report</option><option value="hajj">Hajj / Umrah fitness</option>
               </select>
             </L>
             <L t="Related visit (optional)">

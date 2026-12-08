@@ -1,4 +1,6 @@
 "use client";
+import RelativeUpdatesCard from "@/components/RelativeUpdatesCard";
+import ImplantsBanner from "@/components/ImplantsBanner";
 import { useCallback, useEffect, useState } from "react";
 import EmergencyAccessGate from "@/components/EmergencyAccessGate";
 import { LAB_TESTS, findLabTest } from "@/lib/codes";
@@ -15,7 +17,7 @@ import {
 interface Chart {
   patient: { id: string; first_name: string; last_name: string; gender: string; date_of_birth: string; blood_type: string | null; phone: string; national_id: string; district: string | null; age: number };
   diagnoses: any[]; medications: any[]; allergies: any[]; labResults: any[]; vaccinations: any[]; vitals: any[]; visits: any[]; imaging: any[];
-  documents?: any[];
+  documents?: any[]; devices?: any[]; donations?: any[];
   visitsHere: { id: string; scheduled_at: string; reason: string; encounter_type: string | null }[];
   viewerFacilityId: string; viewerFacilityName: string;
   file: { mrn: string; registered_at: string } | null;
@@ -181,6 +183,8 @@ export default function HospitalPatientPage() {
         </div>
       )}
 
+      <ImplantsBanner devices={chart.devices} donations={chart.donations} />
+
       <div className="rounded-xl border border-indigo-100 bg-white px-4 py-3 text-sm text-slate-600 flex items-center gap-2">
         <Network className="w-4 h-4 text-indigo-500 shrink-0" />
         National record from {Math.max(facilitiesInRecord.size, 1)} facilit{facilitiesInRecord.size === 1 ? "y" : "ies"}: {outside} entr{outside === 1 ? "y" : "ies"} came from outside {chart.viewerFacilityName}.
@@ -333,6 +337,8 @@ export default function HospitalPatientPage() {
           </div>
         </form>
       )}
+
+      <RelativeUpdatesCard patientId={chart.patient.id} />
 
       <ChartDocuments documents={chart.documents ?? []} />
 

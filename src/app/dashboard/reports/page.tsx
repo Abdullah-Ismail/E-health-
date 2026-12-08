@@ -3,6 +3,8 @@ import { FileBadge } from "lucide-react";
 import { getSession } from "@/lib/auth";
 import { getReports } from "@/lib/portal";
 import { EmptyState, FacilityTag, PageHeader, Pill, fmtDate } from "@/components/portal-ui";
+import SectionLock from "@/components/SectionLock";
+import { isSectionLocked, SECTION_LABELS } from "@/lib/section-lock";
 
 export const dynamic = "force-dynamic";
 
@@ -11,11 +13,13 @@ const TYPE: Record<string, { label: string; tone: "amber" | "green" | "blue" | "
   fitness: { label: "Fitness certificate", tone: "green" },
   driving_licence: { label: "Driving licence", tone: "blue" },
   disability: { label: "Disability report", tone: "indigo" },
+  hajj: { label: "Hajj / Umrah", tone: "green" },
 };
 
 export default async function ReportsPage() {
   const session = await getSession();
   if (!session) redirect("/login");
+  if (await isSectionLocked(session, "reports")) return <SectionLock title={SECTION_LABELS.reports} />;
   const reports = await getReports(session.user.id);
   const leaveDays = reports.filter((r) => r.report_type === "sick_leave").reduce((n, r) => n + (r.days ?? 0), 0);
 

@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Syringe, Download, Plus, AlertTriangle } from "lucide-react";
+import Link from "next/link";
+import { Syringe, Download, Plus, AlertTriangle, Baby } from "lucide-react";
 import { format, differenceInCalendarDays } from "date-fns";
 
 interface VaccinationRow {
@@ -77,6 +78,7 @@ export default function VaccinationsPage() {
           <p className="text-slate-500 text-sm mt-1">Your full immunization history</p>
         </div>
         <div className="flex gap-2">
+          <Link href="/dashboard/growth" className="btn-secondary text-sm"><Baby className="w-4 h-4" /> Growth chart</Link>
           <button onClick={() => setShowForm(s => !s)} className="btn-secondary text-sm">
             <Plus className="w-4 h-4" /> Add record
           </button>

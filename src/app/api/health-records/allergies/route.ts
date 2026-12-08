@@ -32,12 +32,12 @@ export async function POST(req: NextRequest) {
     if (err) return err;
 
     const inserted = await query(
-      `INSERT INTO allergies (patient_id, allergen, reaction, severity)
-       VALUES ($1, $2, $3, $4) RETURNING *`,
-      [session.user.id, body.allergen, body.reaction || null, body.severity]
+      `INSERT INTO allergies (patient_id, allergen, reaction, severity, self_reported)
+       VALUES ($1, $2, $3, $4, $5) RETURNING *`,
+      [session.user.id, body.allergen, body.reaction || null, body.severity, session.user.role === "patient"]
     );
 
-    await logAudit(session.user.id, "ADD_ALLERGY", "allergies", inserted.rows[0].id as string, req);
+    await logAudit(session.actingAs?.guardianId ?? session.user.id, "ADD_ALLERGY", "allergies", inserted.rows[0].id as string, req, { patientId: session.user.id });
     return ok(inserted.rows[0], { status: 201 });
   } catch (err) {
     console.error("Allergies POST error:", err);

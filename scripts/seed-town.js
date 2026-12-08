@@ -78,6 +78,8 @@ const FACILITIES = [
   { code: "RAF-CLN-NOR", name: "Al-Nour Specialist Polyclinic", ar: "مجمع النور التخصصي", type: "clinic", own: "private", district: "Al-Souq Al-Kabir", lat: 32.4818, lng: 44.4245, beds: null, er: false, phone: "+964 781 455 9900" },
   { code: "RAF-PHR-JAM", name: "Al-Jamiaa Pharmacy", ar: "صيدلية الجامعة", type: "pharmacy", own: "private", district: "Hay Al-Jamiaa", lat: 32.4902, lng: 44.4339, beds: null, er: false, phone: "+964 780 222 6100" },
   { code: "RAF-PHR-SHF", name: "Al-Shifa Pharmacy", ar: "صيدلية الشفاء", type: "pharmacy", own: "private", district: "Al-Souq Al-Kabir", lat: 32.4801, lng: 44.4226, beds: null, er: false, phone: "+964 770 455 6200" },
+  { code: "RAF-PHR-ASK", name: "Al-Askari Pharmacy", ar: "صيدلية العسكري", type: "pharmacy", own: "private", district: "Hay Al-Askari", lat: 32.4858, lng: 44.4402, beds: null, er: false, phone: "+964 781 330 6300" },
+  { code: "RAF-PHR-SHU", name: "Al-Shuhada Pharmacy", ar: "صيدلية الشهداء", type: "pharmacy", own: "private", district: "Hay Al-Shuhada", lat: 32.4757, lng: 44.4291, beds: null, er: false, phone: "+964 771 208 6400" },
   { code: "RAF-LAB", name: "Al-Rafidain Central Public Health Laboratory", ar: "مختبر الصحة العامة المركزي", type: "lab", own: "public", district: "Hay Al-Askari", lat: 32.4851, lng: 44.4316, beds: null, er: false, phone: "+964 30 222 5000" },
 ];
 const DISTRICTS = [
@@ -210,6 +212,15 @@ async function main() {
       fac[f.code] = { ...f, id: r.rows[0].id };
     }
     console.log(`   ${FACILITIES.length} facilities`);
+
+    // Night-duty rota: one pharmacy each night 18:00 to 08:00, from yesterday for two weeks
+    const pharmacies = FACILITIES.filter((f) => f.type === "pharmacy").map((f) => fac[f.code].id);
+    await q(`DELETE FROM pharmacy_duty WHERE facility_id = ANY($1)`, [pharmacies]);
+    for (let d = -1; d < 14; d++) {
+      const day = new Date(Date.now() + 3 * 3600 * 1000 + d * DAY); // Iraq date
+      const dayNo = Math.floor(day.getTime() / DAY);
+      await q(`INSERT INTO pharmacy_duty (facility_id, duty_date) VALUES ($1, $2)`, [pharmacies[((dayNo % pharmacies.length) + pharmacies.length) % pharmacies.length], isoDate(day)]);
+    }
 
     // ── 3. Doctors ───────────────────────────────────────────────────────────
     const hash = await bcrypt.hash("password123", 12);
@@ -347,7 +358,7 @@ async function main() {
         counts.labs++;
       }
       if (vitals && p.age >= 3) {
-        const v = p.vitalsFor(type);
+        const v = p.vitalsFor(type, when);
         await q(
           `INSERT INTO vital_signs (patient_id, recorded_at, blood_pressure_systolic, blood_pressure_diastolic, heart_rate, temperature, oxygen_saturation, weight, height, bmi, blood_glucose, facility_id, appointment_id)
            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
@@ -457,15 +468,27 @@ async function main() {
           id: r.rows[0].id, first, last: family, gender: m.gender, age: m.age, dob, district: district.name, phc: district.phc, household,
           conditions: new Set(),
         };
-        p.vitalsFor = (type) => {
+        // Children grow over the 3 years of history: size follows the age on the visit date, near the
+        // WHO median with a fixed per-child offset (no extra random draws, so the rest of the town stays the same).
+        const childZ = (((n * 37) % 25) - 12) / 10;
+        const childSize = (at) => {
+          const a = Math.max(0, (at.getTime() - dob.getTime()) / (365.25 * DAY));
+          const h = a < 1 ? 50 + 25 * a : a < 2 ? 75 + 12 * (a - 1) : a < 12 ? 87 + 6.4 * (a - 2) : Math.min(151 + 5.5 * (a - 12), m.gender === "male" ? 176 : 162);
+          const w = a < 1 ? 3.3 + 6.3 * a : a < 2 ? 9.6 + 2.5 * (a - 1) : a < 5 ? 12.1 + 2 * (a - 2) : a < 12 ? 18 + 3 * (a - 5) : Math.min(39 + 4.5 * (a - 12), m.gender === "male" ? 68 : 56);
+          return { h: h * (1 + 0.035 * childZ), w: w * (1 + 0.09 * childZ) };
+        };
+        p.vitalsFor = (type, at = new Date()) => {
           const htn = p.conditions.has("htn"), dm = p.conditions.has("dm");
+          const kid = m.age < 18 ? childSize(at) : null;
           const sys = p.age < 12 ? between(90, 110) : between(110, 128) + (htn ? between(10, 30) : 0) + (type === "emergency" && htn ? 20 : 0);
-          const weight = Math.round((baseWeight + rand() * 2 - 1) * 10) / 10;
+          const noise = rand() * 2 - 1;
+          const weight = kid ? Math.round((kid.w + noise * 0.3) * 10) / 10 : Math.round((baseWeight + noise) * 10) / 10;
+          const hCm = kid ? kid.h : heightCm;
           return {
             sys, dia: Math.round(sys * 0.63 + between(-4, 4)), hr: p.age < 5 ? between(95, 130) : between(64, 92) + (type === "emergency" ? 15 : 0),
             temp: type === "emergency" || chance(0.15) ? (37 + rand() * 1.8).toFixed(1) : (36.4 + rand() * 0.6).toFixed(1),
             spo2: p.conditions.has("asthma") && type === "emergency" ? between(89, 94) : between(96, 99),
-            weight, height: Math.round(heightCm), bmi: (weight / (heightCm / 100) ** 2).toFixed(1),
+            weight, height: Math.round(hCm), bmi: (weight / (hCm / 100) ** 2).toFixed(1),
             glucose: dm ? between(140, 260) : p.age >= 18 ? between(80, 110) : null,
           };
         };
@@ -914,6 +937,25 @@ async function main() {
         ]);
       }
     }
+
+    // ── 9. Public-health demo data (no random draws, so the town above stays the same) ──
+    if (sara) {
+      const eye = (await q(`SELECT u.id, d.facility_id FROM users u JOIN doctors d ON d.user_id = u.id WHERE d.specialization ILIKE '%ophthalm%' ORDER BY u.email LIMIT 1`)).rows[0];
+      await q(`DELETE FROM optical_prescriptions WHERE patient_id = $1`, [sara.id]);
+      await q(`DELETE FROM medical_devices WHERE patient_id = $1`, [sara.id]);
+      await q(`INSERT INTO optical_prescriptions (patient_id, doctor_id, facility_id, prescribed_at, re_sph, re_cyl, re_axis, le_sph, le_cyl, le_axis, add_power, pd_mm)
+               VALUES ($1, $2, $3, CURRENT_DATE - 200, -1.25, -0.50, 90, -1.00, -0.25, 85, 1.00, 63)`, [sara.id, eye?.id ?? null, eye?.facility_id ?? fac["RAF-CLN-NOR"].id]);
+      await q(`INSERT INTO medical_devices (patient_id, device_type, body_site, implanted_at, manufacturer, mri_safety, facility_id, notes)
+               VALUES ($1, 'Copper intrauterine device (IUD)', 'Uterus', CURRENT_DATE - 900, 'Generic', 'conditional', $2, 'Check position yearly.')`, [sara.id, fac["RAF-MCH"].id]);
+    }
+    // Some finished visits have a star rating (about one in six, picked by a hash of the visit id)
+    await q(`INSERT INTO visit_ratings (appointment_id, patient_id, facility_id, stars, comment, created_at)
+             SELECT a.id, a.patient_id, COALESCE(a.facility_id, d.facility_id), 3 + abs(hashtext(a.id::text)) % 3,
+                    (ARRAY[NULL, 'The doctor explained everything clearly.', NULL, 'Long wait at registration, but good care.', NULL, 'Staff were kind to my mother.'])[1 + abs(hashtext(a.id::text || 'c')) % 6],
+                    a.scheduled_at + INTERVAL '1 day'
+             FROM appointments a JOIN doctors d ON d.id = a.doctor_id JOIN users u ON u.id = a.patient_id
+             WHERE a.status = 'completed' AND u.email LIKE $1 AND abs(hashtext(a.id::text)) % 6 = 0
+             ON CONFLICT DO NOTHING`, [`%@${DOMAIN}`]);
 
     doctors.push(...clinicDoctors); // listed with the other logins below
 

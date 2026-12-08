@@ -11,11 +11,15 @@ import {
   ChevronLeft, Send, Building2, Hospital, Stethoscope, Network, UserCheck,
 } from "lucide-react";
 import Link from "next/link";
+import ImplantsBanner from "@/components/ImplantsBanner";
+import DevicesOpticalCard from "@/components/DevicesOpticalCard";
 
 interface Chart {
   patient: { id: string; first_name: string; last_name: string; gender: string; date_of_birth: string; blood_type: string; phone: string; email: string; age: number; national_id?: string; district?: string | null };
   diagnoses: any[]; medications: any[]; allergies: any[]; labResults: any[]; vaccinations: any[]; vitals: any[];
   visits: any[]; viewerFacilityId: string | null; emergencyAccess?: boolean; documents?: any[];
+  patientEntered?: { emergencyNotes: any[]; sideEffects: any[]; documents: any[] };
+  devices?: any[]; optical?: any[]; donations?: any[];
 }
 
 const FACILITY_STYLE: Record<string, string> = {
@@ -185,12 +189,15 @@ export default function PatientChartPage() {
           <div className="flex flex-wrap gap-2">
             {chart.allergies.map((a: any) => (
               <span key={a.id} className={`${severityBadge(a.severity)} rounded-full px-2.5 py-0.5 text-xs font-medium`}>
-                {a.allergen} — {a.reaction}
+                {a.allergen} — {a.reaction}{a.self_reported && <span className="ms-1 opacity-70">(patient reported)</span>}
               </span>
             ))}
           </div>
         </div>
       )}
+
+      <ImplantsBanner devices={chart.devices} donations={chart.donations} />
+      {chart.patientEntered && <PatientEntered data={chart.patientEntered} />}
 
       {/* Shared national record: visits across facilities */}
       <div className="card">
@@ -239,6 +246,7 @@ export default function PatientChartPage() {
                     </div>
                   )}
                   {v.notes && <div className="mt-1 text-xs text-slate-500 italic">{v.notes}</div>}
+                  {v.patient_note && <div className="mt-1 rounded-md bg-amber-50 px-2 py-1 text-xs text-amber-900"><span className="font-medium">Patient&apos;s note for this visit:</span> {v.patient_note}</div>}
                 </li>
               );
             })}
@@ -351,6 +359,7 @@ export default function PatientChartPage() {
                   <div className="text-xs text-slate-400 flex flex-wrap items-center gap-1.5 mt-0.5">
                     {m.frequency} · since {format(new Date(m.start_date), "d MMM yyyy")}
                     {m.doctor_first_name && <span>· Dr. {m.doctor_first_name} {m.doctor_last_name}</span>}
+                    {m.self_reported && <span className="rounded bg-amber-50 px-1.5 text-amber-800">patient reported</span>}
                     <FacilityTag name={m.facility_name} type={m.facility_type} mine={mine(m.facility_id)} />
                   </div>
                 </div>
@@ -360,6 +369,8 @@ export default function PatientChartPage() {
           </div>
         )}
       </div>
+
+      <DevicesOpticalCard patientId={id as string} devices={chart.devices} optical={chart.optical} onSaved={load} />
 
       {/* Issue prescription */}
       <div className="card">
@@ -473,6 +484,45 @@ export default function PatientChartPage() {
       <ChartDocuments documents={chart.documents ?? []} />
       <ClinicalDocForms patientId={id as string} visits={chart.visits} viewerFacilityId={chart.viewerFacilityId} onSaved={load} />
       <datalist id="atc-drugs">{DRUGS.map(d => <option key={d.code + d.name} value={d.name}>ATC {d.code}</option>)}</datalist>
+    </div>
+  );
+}
+
+/** Notes, side effects and documents the patient recorded themselves: useful, but not clinically verified. */
+function PatientEntered({ data }: { data: NonNullable<Chart["patientEntered"]> }) {
+  if (!data.emergencyNotes.length && !data.sideEffects.length && !data.documents.length) return null;
+  return (
+    <div className="card border-amber-200" data-section="patient-entered">
+      <div className="mb-1 flex items-center gap-2">
+        <UserCheck className="w-5 h-5 text-amber-600" />
+        <h2 className="font-semibold text-slate-900">Written by the patient</h2>
+      </div>
+      <p className="mb-3 text-xs text-slate-500">Entered by the patient or a parent; not checked by a clinician.</p>
+      <div className="grid gap-4 md:grid-cols-3">
+        <div>
+          <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-400">Emergency notes</div>
+          {data.emergencyNotes.length === 0 ? <p className="text-xs text-slate-400">None</p> : data.emergencyNotes.map((n: any) => (
+            <div key={n.id} className="mb-2 text-sm"><div className="font-medium text-slate-800">{n.subject}</div><div className="whitespace-pre-line text-xs text-slate-600">{n.body}</div></div>
+          ))}
+        </div>
+        <div>
+          <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-400">Side effects noticed</div>
+          {data.sideEffects.length === 0 ? <p className="text-xs text-slate-400">None</p> : data.sideEffects.map((x: any) => (
+            <div key={x.id} className="mb-2 text-sm">
+              <span className="font-medium text-slate-800">{x.medicine}</span>: {x.effect}
+              <div className="text-xs text-slate-500">{x.severity} · from {format(new Date(x.started_on), "d MMM yyyy")}{x.ended_on ? ` to ${format(new Date(x.ended_on), "d MMM yyyy")}` : ""}</div>
+            </div>
+          ))}
+        </div>
+        <div>
+          <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-400">Uploaded documents</div>
+          {data.documents.length === 0 ? <p className="text-xs text-slate-400">None</p> : data.documents.map((d: any) => (
+            <a key={d.id} href={d.file_url} target="_blank" rel="noreferrer" className="mb-1.5 flex items-center gap-1.5 text-sm text-blue-700 hover:underline">
+              <FileText className="w-3.5 h-3.5 shrink-0" /> {d.title}<span className="text-xs text-slate-400">{d.kind}</span>
+            </a>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

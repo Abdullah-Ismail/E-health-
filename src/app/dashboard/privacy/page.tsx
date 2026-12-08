@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Lock, ShieldCheck, UserX, UserCheck, Building2, Siren, History, Check } from "lucide-react";
 import { PageHeader, Pill, fmtDate } from "@/components/portal-ui";
+import ProtectionCard from "@/components/ProtectionCard";
 
 type Level = "all_care" | "treating" | "family" | "none";
 
@@ -80,6 +81,8 @@ export default function PrivacyPage() {
               </p>
             )}
           </section>
+
+          <ProtectionCard />
 
           <section className="card">
             <h2 className="font-semibold text-slate-900">Doctors linked to my care</h2>

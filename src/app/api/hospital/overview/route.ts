@@ -18,7 +18,7 @@ export async function GET(req: NextRequest) {
     // Visits at this facility: the appointment's facility, else its doctor's.
     const AT_FACILITY = `COALESCE(a.facility_id, d.facility_id) = $1`;
 
-    const [today, period, doctors, records, shared, series, topDx, departments] = await Promise.all([
+    const [today, period, doctors, records, shared, series, topDx, departments, ratings, openReports] = await Promise.all([
       query<{ booked: number; checked_in: number; emergency: number; waiting: number }>(
         `SELECT COUNT(*) FILTER (WHERE a.status != 'cancelled')::int AS booked,
                 COUNT(*) FILTER (WHERE a.checked_in_at IS NOT NULL)::int AS checked_in,
@@ -97,6 +97,15 @@ export async function GET(req: NextRequest) {
          GROUP BY d.specialization ORDER BY visits DESC, d.specialization`,
         [f, days]
       ),
+      // Patients' star ratings of visits here, with the latest comments
+      query<{ average: string | null; count: number; comments: { stars: number; comment: string; created_at: string }[] }>(
+        `SELECT ROUND(AVG(stars)::numeric, 1)::text AS average, COUNT(*)::int AS count,
+                COALESCE((SELECT json_agg(c) FROM (SELECT stars, comment, created_at FROM visit_ratings
+                  WHERE facility_id = $1 AND comment IS NOT NULL AND created_at > NOW() - make_interval(days => $2) ORDER BY created_at DESC LIMIT 3) c), '[]') AS comments
+         FROM visit_ratings WHERE facility_id = $1 AND created_at > NOW() - make_interval(days => $2)`,
+        [f, days]
+      ),
+      query<{ n: number }>(`SELECT COUNT(*)::int AS n FROM report_requests WHERE facility_id = $1 AND status = 'requested'`, [f]),
     ]);
 
     return ok({
@@ -114,6 +123,8 @@ export async function GET(req: NextRequest) {
       series: series.rows,
       topDiagnoses: topDx.rows,
       departments: departments.rows,
+      ratings: ratings.rows[0],
+      openReportRequests: openReports.rows[0].n,
     });
   } catch (err) {
     console.error("Hospital overview error:", err);

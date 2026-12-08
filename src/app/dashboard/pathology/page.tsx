@@ -5,12 +5,15 @@ import { getSession } from "@/lib/auth";
 import { getPathology } from "@/lib/portal";
 import { EmptyState, FacilityTag, Field, PageHeader, Pill, fmtDate } from "@/components/portal-ui";
 import OpenFromHash from "@/components/OpenFromHash";
+import SectionLock from "@/components/SectionLock";
+import { isSectionLocked, SECTION_LABELS } from "@/lib/section-lock";
 
 export const dynamic = "force-dynamic";
 
 export default async function PathologyPage() {
   const session = await getSession();
   if (!session) redirect("/login");
+  if (await isSectionLocked(session, "pathology")) return <SectionLock title={SECTION_LABELS.pathology} />;
   const reports = await getPathology(session.user.id);
 
   return (

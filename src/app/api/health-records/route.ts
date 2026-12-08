@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { query } from "@/lib/db";
 import { getSession } from "@/lib/auth";
+import { closedSections } from "@/lib/section-lock";
 
 export async function GET(req: NextRequest) {
   try {
@@ -8,6 +9,7 @@ export async function GET(req: NextRequest) {
     if (!session) return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
 
     const patientId = session.user.id;
+    const closed = await closedSections(session); // protected sections not unlocked in this browser
 
     const [diagnoses, medications, labResults, vaccinations, allergies, vitals] = await Promise.all([
       query("SELECT * FROM diagnoses WHERE patient_id = $1 ORDER BY diagnosed_at DESC", [patientId]),
@@ -21,9 +23,10 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({
       success: true,
       data: {
-        diagnoses: diagnoses.rows,
+        diagnoses: closed.has("diseases") ? [] : diagnoses.rows,
         medications: medications.rows,
-        labResults: labResults.rows,
+        labResults: closed.has("tests") ? [] : labResults.rows,
+        lockedSections: Array.from(closed),
         vaccinations: vaccinations.rows,
         allergies: allergies.rows,
         latestVitals: vitals.rows[0] || null,

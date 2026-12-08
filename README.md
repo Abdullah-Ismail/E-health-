@@ -232,6 +232,88 @@ Modelled on e-Nabız's privacy settings and access details log.
 - `logAudit()` stores the patient each entry is about (`audit_logs.patient_id`); pass
   `{ patientId }` in the metadata for any new route that touches a patient.
 
+### Sharing, protected sections and account control
+
+Modelled on e-Nabız's *Paylaşımlarım* (sharing) and *Güvenlik Ayarları* (security settings). Checked by `scripts/e2e/patient-control.mjs`.
+
+- **Sharing** (`/dashboard/sharing`, `src/lib/sharing.ts`): the patient picks categories (visits,
+  tests, prescriptions, allergies …), an optional date range, and *temporary* (1, 3, 7 or 30 days)
+  or *ongoing* (until stopped). Either a link anyone can open (`/share/<token>`, only a SHA-256
+  hash is stored, so it is shown once) or a share with one eHealth account holder by national ID
+  (appears under their *Shared with me*, opens only when they are signed in). Each opening is
+  counted and written to the patient's access log; the patient can stop a share at any time.
+- **Protected sections** (`src/lib/section-lock.ts`): the patient can ask for an SMS code before
+  visits, diseases, tests, reports, radiology, pathology, discharge summaries or screening open.
+  One code opens them for 15 minutes in that browser (`ehealth_unlock` cookie); the pages and
+  their APIs (HTTP 423) both check. For a parent viewing a child, the code goes to the parent.
+- **Hide my name on waiting-room screens**: the new hospital page `/hospital/screen` (for a TV in
+  the hall) shows ticket, clinic and "Sara A.", or "S*** A***" for patients who chose to hide it.
+- **Log out from all devices** (Settings): ends every other session (`users.sessions_valid_after`).
+  The access log also shows the IP address of each entry.
+- **Deactivate / close the account** (Settings, needs an SMS code): both make the record count as
+  sharing level *Nobody* (emergency access only) and sign the patient out. A deactivated account
+  comes back when the patient signs in with an SMS code; a closed one ends all shares and can only
+  be reopened at a registration desk after the clerk types the number from the ID card. Hospitals
+  keep adding results either way, because the national record is kept.
+
+### Looking after myself: records and self-care
+
+Modelled on e-Nabız's self-care pages, adapted for Iraq. Checked by `scripts/e2e/self-care.mjs`.
+Everything a patient (or a parent for a child) writes is shown to doctors under *Written by the
+patient* and labelled as not checked by a clinician (`src/lib/self-records.ts`, `/api/self/<kind>`).
+
+- **Follow-up plan** (`/dashboard/follow-up`, `src/lib/follow-up.ts`): for diabetes, high blood
+  pressure, high cholesterol, chronic kidney disease and asthma, the usual checks (HbA1c, blood
+  pressure, LDL, kidney function, weight, doctor's review), when each was last done and whether it
+  is due, worked out from labs, vitals and visits. Intervals are common guideline defaults; the
+  page says the doctor's plan wins.
+- **My medicines** (`/dashboard/medicines`): reminders with times of day and today's doses to tick
+  off (also on Home), a side-effect diary, and medicines nobody prescribed in the system (flagged
+  `self_reported`).
+- **My documents** (`/dashboard/documents`): upload outside results, letters and images (PNG, JPG,
+  GIF, WebP, PDF). Uploads are saved under `public/uploads` with random names, as before; use
+  object storage with signed links in production.
+- **Emergency notes** (on the Emergency page): short notes for emergency staff, e.g. "has a pacemaker".
+- **Appointments booked elsewhere** and **a note for an upcoming visit** (Appointments page).
+- **Child growth** (`/dashboard/growth`, `src/lib/growth.ts`): weight- and length/height-for-age
+  percentiles against the WHO Child Growth Standards (0 to 5 years, LMS method; tables in
+  `src/lib/growth-data.ts` from the WHO standards via the open pygrowup tables). Uses clinic
+  vitals and measurements a parent adds at home. The town seed now grows children over their
+  3 years of history.
+- **Health calculators** (`/dashboard/calculators`, `src/lib/risk.ts`): BMI, and a 10-year heart and
+  stroke risk from the Framingham 2008 model that uses BMI instead of cholesterol, filled in from
+  the latest vitals. Labelled as an estimate, not validated for Iraq.
+- **Tests by test**: `/dashboard/tests?view=by-test` groups every result of the same test with a
+  small trend line (the full trend charts are still under *Vitals & allergies*).
+- **Favorites and page search**: a star in the header pins the current page to the top of the menu
+  (`users.favorite_pages`, up to 12); *Find a page* in the header jumps to any portal page by name.
+
+### Public health and hospital services
+
+Also from e-Nabız, adapted for Iraq. Checked by `scripts/e2e/public-health.mjs`; shared code in
+`src/lib/public-health.ts` (labels for the browser in `public-health-shared.ts`) and `src/lib/relatives.ts`.
+
+- **Donation** (`/dashboard/donation`): organ and tissue (choose organs), bone marrow and blood donor
+  declarations, adults only and never by a parent for a child. Shown on the emergency card and the
+  doctor and hospital charts. Withdrawing keeps the history.
+- **Report a side effect to the Ministry**: from the side-effect diary, one click sends it to the
+  national pharmacovigilance centre (`adr_reports`, reference `ADR-YYYY-XXXXXX`).
+- **Relatives in hospital** (`/dashboard/relatives`): the patient (or the hospital, at
+  `/hospital/patients/<id>`) chooses up to 5 account holders. Ward or ICU staff post a condition and
+  a short message; relatives get a notification and see only those updates, never the record.
+- **Visit ratings**: 1 to 5 stars with a comment on each finished visit (changeable for 30 days);
+  the hospital overview shows the average and the latest comments.
+- **Tell the Ministry** (`/dashboard/feedback`): complaints, ideas and thanks with a reference number.
+  Answers will come from the Ministry module (issue #20).
+- **Apply for a medical report** (`/dashboard/report-requests`): driving licence, Hajj and Umrah
+  fitness (new report type), disability or fitness. The facility books the examination at
+  `/hospital/report-requests` and marks it issued once a doctor has written the report.
+- **Devices & glasses** (`/dashboard/devices`): implants with MRI safety, and glasses and contact lens
+  prescriptions, written by doctors from the chart. Implants also show on the emergency card.
+- **Pharmacies on duty** (`/pharmacies-on-duty`, public, no sign-in): who is open tonight and the
+  week's rota. Pharmacists set their duty nights on `/pharmacy`. Times are Iraq time (UTC+3).
+  The town seed adds two pharmacies and a nightly rota.
+
 ## End-to-end checks
 
 With the dev server running and the seeds loaded (`npm run db:seed && npm run db:seed-town`):

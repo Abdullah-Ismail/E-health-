@@ -108,7 +108,7 @@ export const dischargeSummarySchema = z.object({
 }).refine((d) => Date.parse(d.dischargedAt) >= Date.parse(d.admittedAt), { message: "Discharge must be after admission", path: ["dischargedAt"] });
 
 export const medicalReportSchema = z.object({
-  reportType: z.enum(["sick_leave", "fitness", "driving_licence", "disability"]),
+  reportType: z.enum(["sick_leave", "fitness", "driving_licence", "disability", "hajj"]),
   appointmentId: z.string().uuid().optional().or(z.literal("")),
   title: optText(200),
   startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().or(z.literal("")),

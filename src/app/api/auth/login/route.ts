@@ -6,6 +6,7 @@ import { logAudit, getClientIp } from "@/lib/audit";
 import { loginSchema } from "@/lib/validation";
 import { ok, fail, parseBody } from "@/lib/api";
 import { issueOtp } from "@/lib/otp";
+import { CLOSED_MESSAGE } from "@/lib/account";
 
 const MAX_ATTEMPTS = 5;
 const WINDOW_MS = 15 * 60 * 1000;
@@ -24,9 +25,9 @@ export async function POST(req: NextRequest) {
     }
 
     const result = await query<{
-      id: string; email: string; password_hash: string; role: string; first_name: string; phone: string; two_factor_enabled: boolean;
+      id: string; email: string; password_hash: string; role: string; first_name: string; phone: string; two_factor_enabled: boolean; account_status: string;
     }>(
-      `SELECT id, email, password_hash, first_name, role, phone, two_factor_enabled FROM users WHERE ${/^\d{12}$/.test(body.email) ? "national_id" : "email"} = $1`,
+      `SELECT id, email, password_hash, first_name, role, phone, two_factor_enabled, account_status FROM users WHERE ${/^\d{12}$/.test(body.email) ? "national_id" : "email"} = $1`,
       [body.email]
     );
 
@@ -45,12 +46,15 @@ export async function POST(req: NextRequest) {
 
     resetRateLimit(limitKey);
 
+    if (user.account_status === "closed") return fail(CLOSED_MESSAGE, 403);
+
     // Two-step sign-in: the password is right, now a code goes to the phone on file
-    if (user.two_factor_enabled) {
+    // A deactivated account comes back after a code to the phone on file (verify reactivates it)
+    if (user.two_factor_enabled || user.account_status === "deactivated") {
       const otp = await issueOtp({ id: user.id, phone: user.phone }, "two_factor", body.rememberMe);
       if (!otp.ok) return fail(otp.error, otp.status);
-      return ok({ twoFactorRequired: true, otpId: otp.otpId, maskedPhone: otp.maskedPhone, expiresInSec: otp.expiresInSec, devCode: otp.devCode },
-        { message: "Enter the code we sent to your phone" });
+      return ok({ twoFactorRequired: true, reactivating: user.account_status === "deactivated", otpId: otp.otpId, maskedPhone: otp.maskedPhone, expiresInSec: otp.expiresInSec, devCode: otp.devCode },
+        { message: user.account_status === "deactivated" ? "Your account is deactivated. Enter the code we sent to your phone to turn it back on." : "Enter the code we sent to your phone" });
     }
 
     const token = signToken({ userId: user.id, role: user.role }, body.rememberMe);

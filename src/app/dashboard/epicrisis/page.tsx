@@ -5,12 +5,15 @@ import { getSession } from "@/lib/auth";
 import { getEpicrises } from "@/lib/portal";
 import { EmptyState, FacilityTag, Field, PageHeader, Pill } from "@/components/portal-ui";
 import OpenFromHash from "@/components/OpenFromHash";
+import SectionLock from "@/components/SectionLock";
+import { isSectionLocked, SECTION_LABELS } from "@/lib/section-lock";
 
 export const dynamic = "force-dynamic";
 
 export default async function EpicrisisPage() {
   const session = await getSession();
   if (!session) redirect("/login");
+  if (await isSectionLocked(session, "epicrisis")) return <SectionLock title={SECTION_LABELS.epicrisis} />;
   const rows = await getEpicrises(session.user.id);
 
   return (
